@@ -171,6 +171,36 @@ The version control service in this module speaks Dolt's MySQL dialect
 (`CALL DOLT_*`); DoltLite and Doltgres expose the same operations as
 functions (`SELECT dolt_commit(...)`), so a port is mostly the call syntax.
 
+## Demo: an event landing page, built by an agent on a branch
+
+A documented manual run (no scripts). It needs a site on the dolt driver
+with the contributed `tool`, `mcp_server` and `canvas` modules, and the glue
+that wraps write tools in `dolt.speculative_executor` (the drupaldolt lab
+carries that glue until the Tool API runner has the execution-context seam).
+
+1. Start Dolt (patched until dolthub/dolt#12003 is fixed) and install the
+   site with the `dolt` driver. Put cache, lock, queue, session and flood on
+   Redis, or rely on `dolt_ignore`.
+2. Connect Claude to the site's MCP endpoint (`mcp_server`). The session
+   gets the branch `session-<hash>` (`ExecutionContext::forSession()`).
+3. Ask: "Create a draft landing page for the Drupal Dolt meetup on
+   2027-01-20 with a hero, agenda and sign-up section." Claude calls the
+   Canvas write tools; each call runs through `run()`, commits one step
+   tagged with its span id, and returns its diff with the tool result.
+4. Check that main is untouched: the live site still has no such page.
+5. Review the whole session as one diff:
+   `\Drupal::service('dolt.speculative_executor')->diff('session-<hash>')`
+   lists the Canvas entity and field rows and any config rows.
+6. Approve: `->approve('session-<hash>', 'Reviewed')`. The page appears on
+   main, the branch is deleted, and `dolt.branch_ledger->asContext()` shows
+   the merge. Or reject, and the ledger shows that instead.
+7. Optional replay: before approving, `steps()` lists one commit per tool
+   call; `readAsOf()` shows the page after any call; `replayFrom()` starts a
+   new branch before a call to try it differently.
+
+The automated equivalent of steps 3 to 6, without MCP and Canvas, is
+`SpeculativeExecutorTest::testRunAndApprove()` and `::testSessionBranch()`.
+
 ## Topology
 
 Speculative and reviewed changes need the live authoring site on a Dolt
