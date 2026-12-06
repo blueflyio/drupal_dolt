@@ -118,6 +118,23 @@ work ran on the branch are not versioned, are not undone by `reject()`, and
 are not deduplicated by `approve()`. Tools with external side effects should
 defer them until after approval.
 
+## Workspaces on Dolt branches
+
+`dolt.workspace_branches` stores a workspace as the branch `ws-<id>`:
+
+- `executeInWorkspace($id, $work)` runs work on the branch and commits it.
+  Because staging happens at the database level, every table stages,
+  configuration included, not only revisionable entities.
+- `diff($id)` returns everything the workspace changed since it left main.
+- `publish($id)` merges into main with conflict detection: a conflict
+  throws `MergeConflictException` and leaves main and the workspace as they
+  were. `discard($id)` drops the branch.
+
+The method names mirror the core Workspaces manager
+(`executeInWorkspace()`), so core Workspaces can delegate storage to this
+service on Dolt sites. That delegation (an alternative workspace publisher
+and association storage) is not part of this change.
+
 ## Topology
 
 Speculative and reviewed changes need the live authoring site on a Dolt

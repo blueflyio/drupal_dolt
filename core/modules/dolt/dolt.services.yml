@@ -12,3 +12,7 @@ services:
     class: Drupal\dolt\Speculative\SpeculativeExecutor
     arguments: ['@dolt.version_control', '@database', '@entity.memory_cache', '@config.factory']
   Drupal\dolt\Speculative\SpeculativeExecutor: '@dolt.speculative_executor'
+  dolt.workspace_branches:
+    class: Drupal\dolt\Workspace\WorkspaceBranches
+    arguments: ['@dolt.version_control', '@dolt.speculative_executor']
+  Drupal\dolt\Workspace\WorkspaceBranches: '@dolt.workspace_branches'
