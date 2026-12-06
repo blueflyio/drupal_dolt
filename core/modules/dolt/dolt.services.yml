@@ -8,3 +8,7 @@ services:
     class: Drupal\dolt\VersionControl\DoltVersionControl
     arguments: ['@database']
   Drupal\dolt\VersionControl\VersionControlInterface: '@dolt.version_control'
+  dolt.speculative_executor:
+    class: Drupal\dolt\Speculative\SpeculativeExecutor
+    arguments: ['@dolt.version_control', '@database', '@entity.memory_cache', '@config.factory']
+  Drupal\dolt\Speculative\SpeculativeExecutor: '@dolt.speculative_executor'

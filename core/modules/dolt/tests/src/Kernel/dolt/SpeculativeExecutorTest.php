@@ -1,0 +1,148 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupal\Tests\dolt\Kernel\dolt;
+
+use Drupal\dolt\Speculative\ExecutionContext;
+use Drupal\dolt\Speculative\SpeculativeExecutor;
+use Drupal\dolt\VersionControl\VersionControlInterface;
+use Drupal\KernelTests\Core\Database\DriverSpecificKernelTestBase;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+
+/**
+ * Tests speculative execution, replay and the branch ledger.
+ */
+#[Group('Database')]
+#[Group('dolt')]
+#[RunTestsInSeparateProcesses]
+class SpeculativeExecutorTest extends DriverSpecificKernelTestBase {
+
+  /**
+   * {@inheritdoc}
+   */
+  protected static $modules = ['system', 'dolt'];
+
+  /**
+   * The executor.
+   */
+  protected SpeculativeExecutor $executor;
+
+  /**
+   * The version control service.
+   */
+  protected VersionControlInterface $vc;
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function setUp(): void {
+    parent::setUp();
+    $this->installConfig(['system']);
+    $this->connection->schema()->createTable('dolt_test_item', [
+      'fields' => [
+        'id' => ['type' => 'int', 'not null' => TRUE],
+        'label' => ['type' => 'varchar', 'length' => 64, 'not null' => TRUE],
+      ],
+      'primary key' => ['id'],
+    ]);
+    $this->connection->insert('dolt_test_item')->fields(['id' => 1, 'label' => 'one'])->execute();
+    $this->vc = $this->container->get('dolt.version_control');
+    $this->executor = $this->container->get('dolt.speculative_executor');
+    $this->vc->commit('Test baseline');
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function tearDown(): void {
+    foreach (array_keys($this->vc->branches()) as $branch) {
+      if (preg_match('/^(trace|session)-/', $branch)) {
+        $this->vc->deleteBranch($branch);
+      }
+    }
+    parent::tearDown();
+  }
+
+  /**
+   * Reads the test item label on main.
+   */
+  protected function mainLabel(): string {
+    return (string) $this->connection->query('SELECT [label] FROM {dolt_test_item} WHERE [id] = 1')->fetchField();
+  }
+
+  /**
+   * Tests a write tool run on a branch, then approved: merged exactly once.
+   */
+  public function testRunAndApprove(): void {
+    $context = ExecutionContext::fromTraceparent('00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01');
+    $this->assertSame('trace-4bf92f3577b34da6a3ce929d0e0e4736', $context->branch());
+
+    $result = $this->executor->run($context, 'Rename site and item', function () {
+      $this->connection->update('dolt_test_item')->fields(['label' => 'uno'])->condition('id', 1)->execute();
+      $this->container->get('config.factory')->getEditable('system.site')->set('name', 'Speculative')->save();
+      return 'done';
+    });
+
+    // The live site did not change; the result carries the diff.
+    $this->assertSame('done', $result->result);
+    $this->assertTrue($result->hasChanges());
+    $this->assertSame('one', $this->mainLabel());
+    $this->assertNotSame('Speculative', $this->container->get('config.factory')->get('system.site')->get('name'));
+    $this->assertSame(['config', 'dolt_test_item'], $result->diff['tables']);
+    $this->assertSame(['config', 'dolt_test_item'], $this->executor->diff($context->branch())['tables']);
+    $this->assertSame($context->spanId, $result->toArray()['span_id']);
+
+    $mainBefore = $this->vc->hashOf('main');
+    $record = $this->executor->approve($context->branch(), 'Looks good');
+    $this->assertSame('merged', $record['status']);
+    $this->assertSame($context->traceId, $record['trace_id']);
+    $this->assertSame('uno', $this->mainLabel());
+    $this->assertSame('Speculative', $this->container->get('config.factory')->get('system.site')->get('name'));
+    $this->assertArrayNotHasKey($context->branch(), $this->vc->branches());
+    $this->assertNotSame($mainBefore, $this->vc->hashOf('main'));
+    $this->assertSame('Rename site and item', $record['label']);
+    $this->assertSame('Looks good', $record['note']);
+  }
+
+  /**
+   * Tests that a rejected branch is dropped.
+   */
+  public function testReject(): void {
+    $context = ExecutionContext::create();
+    $this->executor->run($context, 'Bad change', function () {
+      $this->connection->delete('dolt_test_item')->execute();
+    });
+    $record = $this->executor->reject($context->branch(), 'Deletes everything');
+    $this->assertSame('rejected', $record['status']);
+    $this->assertSame('one', $this->mainLabel());
+    $this->assertArrayNotHasKey($context->branch(), $this->vc->branches());
+    $this->assertSame('Deletes everything', $record['note']);
+  }
+
+  /**
+   * Tests that every call in a session shares one branch.
+   */
+  public function testSessionBranch(): void {
+    $a = ExecutionContext::forSession('mcp-session-1');
+    $b = ExecutionContext::forSession('mcp-session-1', '00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01');
+    $this->assertSame($a->branch(), $b->branch());
+    $this->assertNotSame($a->branch(), ExecutionContext::forSession('mcp-session-2')->branch());
+    $this->executor->run($a, 'Call one', fn () => $this->connection->insert('dolt_test_item')->fields(['id' => 2, 'label' => 'two'])->execute());
+    $this->executor->run($b, 'Call two', fn () => $this->connection->insert('dolt_test_item')->fields(['id' => 3, 'label' => 'three'])->execute());
+    $diff = $this->executor->diff($a->branch());
+    $this->assertSame(['dolt_test_item'], $diff['tables']);
+    $this->assertCount(2, $diff['rows']);
+    $this->assertSame(1, (int) $this->connection->query('SELECT COUNT(*) FROM {dolt_test_item}')->fetchField());
+  }
+
+  /**
+   * Tests that the context refuses malformed trace ids.
+   */
+  public function testInvalidTraceparent(): void {
+    $this->expectException(\InvalidArgumentException::class);
+    ExecutionContext::fromTraceparent("00-'; DROP TABLE x; --");
+  }
+
+}

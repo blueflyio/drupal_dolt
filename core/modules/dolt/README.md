@@ -68,6 +68,31 @@ SQL entirely: put cache, lock, flood, queue and sessions on Redis or Valkey
 (for example with the contributed `redis` module). `dolt_ignore` then covers
 anything left in SQL.
 
+## Speculative execution
+
+`dolt.speculative_executor` runs site writes on a throwaway branch and
+returns them with their row-level diff. It is the execution-context seam a
+tool runner (for example the contributed Tool API's runner, or an MCP server)
+calls around a write tool:
+
+```php
+$context = ExecutionContext::fromTraceparent($request->headers->get('traceparent'));
+$result = $executor->run($context, 'Create event page', fn () => $tool->execute());
+// $result->toArray() carries branch, trace/span ids and the diff (content
+// and config) to return with the tool result.
+$executor->approve($context->branch());   // merge into main
+$executor->reject($context->branch());    // drop the branch
+```
+
+- The branch is `trace-<W3C trace id>`; `ExecutionContext::forSession()`
+  gives every call of one MCP session the branch `session-<hash>`.
+- While the work runs, the site's own connection is switched to
+  `<db>/<branch>` with `USE`, so entity, config and every other storage on
+  the database service write to the branch unchanged. Entity memory cache
+  and config factory are reset on the way in and out; persistent cache bins
+  are emptied after a merge.
+- Each step is one commit whose message starts with `[span:<span id>]`.
+
 ## Topology
 
 Speculative and reviewed changes need the live authoring site on a Dolt
