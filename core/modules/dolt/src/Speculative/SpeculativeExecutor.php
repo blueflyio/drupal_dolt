@@ -18,7 +18,8 @@ use Drupal\dolt\VersionControl\VersionControlInterface;
  * branch-qualified database for the duration of the work, so entity, config
  * and every other storage that uses the database service write to the branch
  * without knowing it. Each step is committed with its span id in the commit
- * message.
+ * message, so it can be read back AS OF that step, or re-run from it on a new
+ * branch.
  *
  * Approve merges the branch into main and deletes it; reject deletes it.
  */
@@ -120,6 +121,85 @@ class SpeculativeExecutor {
     ];
     $this->versionControl->deleteBranch($branch);
     return $record;
+  }
+
+  /**
+   * Returns the step commits on a branch and not on main, keyed by span id.
+   *
+   * Steps are ordered oldest first.
+   *
+   * @return string[]
+   *   Commit hashes keyed by span id.
+   */
+  public function steps(string $branch): array {
+    $steps = [];
+    // Only commits not on main: the steps of this branch, including steps it
+    // inherited from a branch it was replayed from. Newest first.
+    $log = $this->connection
+      ->query('SELECT [commit_hash], [message] FROM DOLT_LOG(:range)', [':range' => VersionControlInterface::MAIN_BRANCH . '..' . $branch])
+      ->fetchAllKeyed();
+    foreach (array_reverse($log, TRUE) as $hash => $message) {
+      if (preg_match('/^\[span:([0-9a-f]{16})\]/', $message, $m)) {
+        $steps[$m[1]] = $hash;
+      }
+    }
+    return $steps;
+  }
+
+  /**
+   * Reads rows of a table as they were at a commit or step.
+   *
+   * @param string $ref
+   *   A commit hash, branch or other Dolt ref.
+   * @param string $table
+   *   The unprefixed table name.
+   * @param array $conditions
+   *   Column values the rows must equal.
+   */
+  public function readAsOf(string $ref, string $table, array $conditions = []): array {
+    if (!preg_match('/^[A-Za-z0-9_]+$/', $table)) {
+      throw new \InvalidArgumentException('Invalid table name.');
+    }
+    $sql = 'SELECT * FROM {' . $table . '} AS OF :ref';
+    $args = [':ref' => $ref];
+    $where = [];
+    $i = 0;
+    foreach ($conditions as $column => $value) {
+      if (!preg_match('/^[A-Za-z0-9_]+$/', (string) $column)) {
+        throw new \InvalidArgumentException('Invalid column name.');
+      }
+      $where[] = "[$column] = :c$i";
+      $args[":c$i"] = $value;
+      $i++;
+    }
+    if ($where) {
+      $sql .= ' WHERE ' . implode(' AND ', $where);
+    }
+    return $this->connection->query($sql, $args)->fetchAll(\PDO::FETCH_ASSOC);
+  }
+
+  /**
+   * Creates a new branch to re-run a recorded step.
+   *
+   * The new branch starts at the commit before the step, so running the
+   * step's work again in the returned context replays it from that state.
+   *
+   * @param string $branch
+   *   The branch holding the step.
+   * @param string $spanId
+   *   The span id of the step to re-run.
+   *
+   * @return \Drupal\dolt\Speculative\ExecutionContext
+   *   A new context, on a new branch, positioned before the step.
+   */
+  public function replayFrom(string $branch, string $spanId): ExecutionContext {
+    $steps = $this->steps($branch);
+    if (!isset($steps[$spanId])) {
+      throw new \InvalidArgumentException("No step $spanId on $branch.");
+    }
+    $context = ExecutionContext::create();
+    $this->versionControl->createBranch($context->branch(), $this->versionControl->hashOf($steps[$spanId] . '~1'));
+    return $context;
   }
 
   /**

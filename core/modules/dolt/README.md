@@ -93,6 +93,18 @@ $executor->reject($context->branch());    // drop the branch
   are emptied after a merge.
 - Each step is one commit whose message starts with `[span:<span id>]`.
 
+### Replay
+
+Every step is a Dolt commit tagged with its span id, so no separate
+serializer or replay format is needed:
+
+- `steps($branch)` lists the step commits not yet on main, by span id.
+- `readAsOf($ref, $table, $conditions)` reads a table `AS OF` a step
+  commit (or any ref).
+- `replayFrom($branch, $spanId)` creates a new branch at the commit before
+  that step and returns a context for it; running the step's work again in
+  that context re-runs it from the same state.
+
 ## Topology
 
 Speculative and reviewed changes need the live authoring site on a Dolt

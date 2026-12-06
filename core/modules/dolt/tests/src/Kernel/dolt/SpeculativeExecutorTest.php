@@ -122,6 +122,31 @@ class SpeculativeExecutorTest extends DriverSpecificKernelTestBase {
   }
 
   /**
+   * Tests step commits, reading AS OF a step and re-running from a step.
+   */
+  public function testReplay(): void {
+    $first = ExecutionContext::create();
+    $second = $first->child();
+    $this->assertSame($first->branch(), $second->branch());
+    $this->executor->run($first, 'Step one', fn () => $this->connection->update('dolt_test_item')->fields(['label' => 'step one'])->execute());
+    $this->executor->run($second, 'Step two', fn () => $this->connection->update('dolt_test_item')->fields(['label' => 'step two'])->execute());
+
+    $steps = $this->executor->steps($first->branch());
+    $this->assertSame([$first->spanId, $second->spanId], array_keys($steps));
+    $this->assertSame('step one', $this->executor->readAsOf($steps[$first->spanId], 'dolt_test_item', ['id' => 1])[0]['label']);
+    $this->assertSame('step two', $this->executor->readAsOf($steps[$second->spanId], 'dolt_test_item', ['id' => 1])[0]['label']);
+
+    // Re-run step two on a new branch, differently.
+    $replay = $this->executor->replayFrom($first->branch(), $second->spanId);
+    $this->assertNotSame($first->branch(), $replay->branch());
+    $this->assertSame('step one', $this->executor->readAsOf($replay->branch(), 'dolt_test_item', ['id' => 1])[0]['label']);
+    $this->executor->run($replay, 'Step two, again', fn () => $this->connection->update('dolt_test_item')->fields(['label' => 'step two b'])->execute());
+    $this->assertSame('step two b', $this->executor->readAsOf($replay->branch(), 'dolt_test_item', ['id' => 1])[0]['label']);
+    $this->assertSame('step two', $this->executor->readAsOf($first->branch(), 'dolt_test_item', ['id' => 1])[0]['label']);
+    $this->assertSame('one', $this->mainLabel());
+  }
+
+  /**
    * Tests that every call in a session shares one branch.
    */
   public function testSessionBranch(): void {
@@ -131,10 +156,9 @@ class SpeculativeExecutorTest extends DriverSpecificKernelTestBase {
     $this->assertNotSame($a->branch(), ExecutionContext::forSession('mcp-session-2')->branch());
     $this->executor->run($a, 'Call one', fn () => $this->connection->insert('dolt_test_item')->fields(['id' => 2, 'label' => 'two'])->execute());
     $this->executor->run($b, 'Call two', fn () => $this->connection->insert('dolt_test_item')->fields(['id' => 3, 'label' => 'three'])->execute());
-    $diff = $this->executor->diff($a->branch());
-    $this->assertSame(['dolt_test_item'], $diff['tables']);
-    $this->assertCount(2, $diff['rows']);
-    $this->assertSame(1, (int) $this->connection->query('SELECT COUNT(*) FROM {dolt_test_item}')->fetchField());
+    $this->assertCount(2, $this->executor->steps($a->branch()));
+    $this->assertCount(3, $this->executor->readAsOf($a->branch(), 'dolt_test_item'));
+    $this->assertCount(1, $this->executor->readAsOf('main', 'dolt_test_item'));
   }
 
   /**
