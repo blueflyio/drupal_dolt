@@ -114,7 +114,7 @@ jobs:
           name: dolt-patched
           path: dolt-bin
       - name: Start Dolt sql-server
-        if: matrix.db != 'mysql'
+        if: startsWith(matrix.db, 'dolt-')
         run: |
           chmod +x dolt-bin/dolt
           sudo install dolt-bin/dolt /usr/local/bin/dolt
