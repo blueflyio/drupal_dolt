@@ -105,6 +105,19 @@ serializer or replay format is needed:
   that step and returns a context for it; running the step's work again in
   that context re-runs it from the same state.
 
+### At-most-once for site data
+
+`approve()` does not merge a branch head that main already contains (an
+earlier approval that merged and then failed before cleaning up, or two
+approvals that raced). Dolt merges are idempotent on data, so a branch's
+changes reach main at most once.
+
+Out of scope: side effects outside the database. Mail sent, HTTP calls
+made, files written or queue items handed to an external worker while the
+work ran on the branch are not versioned, are not undone by `reject()`, and
+are not deduplicated by `approve()`. Tools with external side effects should
+defer them until after approval.
+
 ## Topology
 
 Speculative and reviewed changes need the live authoring site on a Dolt

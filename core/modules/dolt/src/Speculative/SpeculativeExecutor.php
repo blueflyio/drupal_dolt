@@ -22,6 +22,10 @@ use Drupal\dolt\VersionControl\VersionControlInterface;
  * branch.
  *
  * Approve merges the branch into main and deletes it; reject deletes it.
+ * Approving a branch head that main already contains does not merge it
+ * again (at-most-once for site data). Side effects outside the database,
+ * such as sent mail or HTTP calls, are not versioned and are not undone by
+ * a reject.
  */
 class SpeculativeExecutor {
 
@@ -83,7 +87,7 @@ class SpeculativeExecutor {
     $head = $this->versionControl->hashOf($branch);
     $base = $this->mergeBase($branch);
     $diff = $this->versionControl->diff($base, $head);
-    $merge = $this->versionControl->merge($branch, VersionControlInterface::MAIN_BRANCH, "Merge $branch");
+    $merge = $this->mergeOnce($branch, $base, $head);
     $this->resetCaches(TRUE);
     $record = [
       'branch' => $branch,
@@ -98,6 +102,25 @@ class SpeculativeExecutor {
     ];
     $this->versionControl->deleteBranch($branch);
     return $record;
+  }
+
+  /**
+   * Merges a branch head into main unless main already contains it.
+   *
+   * Merging is idempotent on data: a head that is already an ancestor of
+   * main (because an earlier approve merged it and then failed before
+   * cleaning up, or because two approvals raced) is not merged again. So a
+   * branch's changes reach main at most once. Side effects outside the
+   * database are out of scope.
+   *
+   * @return string
+   *   The main head after the merge.
+   */
+  protected function mergeOnce(string $branch, string $base, string $head): string {
+    if ($base === $head) {
+      return $this->versionControl->hashOf(VersionControlInterface::MAIN_BRANCH);
+    }
+    return $this->versionControl->merge($branch, VersionControlInterface::MAIN_BRANCH, "Merge $branch");
   }
 
   /**

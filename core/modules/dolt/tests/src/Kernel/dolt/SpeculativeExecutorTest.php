@@ -107,6 +107,24 @@ class SpeculativeExecutorTest extends DriverSpecificKernelTestBase {
   }
 
   /**
+   * Tests that a branch already in main is not merged again.
+   */
+  public function testApproveIsAtMostOnce(): void {
+    $context = ExecutionContext::create();
+    $branch = $context->branch();
+    $this->executor->run($context, 'Insert two', fn () => $this->connection->insert('dolt_test_item')->fields(['id' => 2, 'label' => 'two'])->execute());
+    // An earlier approval merged the branch, then stopped before cleaning up.
+    $this->vc->merge($branch, 'main', 'Interrupted approval');
+
+    $record = $this->executor->approve($branch);
+    $this->assertSame('merged', $record['status']);
+    $log = $this->connection->query('SELECT [message] FROM [dolt_log]')->fetchCol();
+    $this->assertContains('Interrupted approval', $log);
+    $this->assertNotContains("Merge $branch", $log);
+    $this->assertSame(2, (int) $this->connection->query('SELECT COUNT(*) FROM {dolt_test_item}')->fetchField());
+  }
+
+  /**
    * Tests that a rejected branch is dropped.
    */
   public function testReject(): void {
