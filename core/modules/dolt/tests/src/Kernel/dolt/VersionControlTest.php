@@ -58,7 +58,8 @@ class VersionControlTest extends DriverSpecificKernelTestBase {
    * {@inheritdoc}
    */
   protected function tearDown(): void {
-    foreach ($this->branches as $branch) {
+    // setUp() skips early on other drivers, before $vc is set.
+    foreach (isset($this->vc) ? $this->branches : [] as $branch) {
       try {
         $this->vc->deleteBranch($branch);
       }

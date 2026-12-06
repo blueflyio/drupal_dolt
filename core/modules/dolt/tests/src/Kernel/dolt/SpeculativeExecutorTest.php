@@ -65,9 +65,12 @@ class SpeculativeExecutorTest extends DriverSpecificKernelTestBase {
    * {@inheritdoc}
    */
   protected function tearDown(): void {
-    foreach (array_keys($this->vc->branches()) as $branch) {
-      if (preg_match('/^(trace|session)-/', $branch)) {
-        $this->vc->deleteBranch($branch);
+    // setUp() skips early on other drivers, before $vc is set.
+    if (isset($this->vc)) {
+      foreach (array_keys($this->vc->branches()) as $branch) {
+        if (preg_match('/^(trace|session)-/', $branch)) {
+          $this->vc->deleteBranch($branch);
+        }
       }
     }
     parent::tearDown();

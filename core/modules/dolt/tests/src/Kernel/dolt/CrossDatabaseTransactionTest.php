@@ -47,7 +47,10 @@ class CrossDatabaseTransactionTest extends DriverSpecificKernelTestBase {
    * {@inheritdoc}
    */
   protected function tearDown(): void {
-    $this->connection->query('DROP DATABASE IF EXISTS `' . $this->beads . '`');
+    // setUp() skips early on other drivers, before $beads is set.
+    if (isset($this->beads)) {
+      $this->connection->query('DROP DATABASE IF EXISTS `' . $this->beads . '`');
+    }
     parent::tearDown();
   }
 

@@ -43,10 +43,13 @@ class WorkspaceBranchesTest extends DriverSpecificKernelTestBase {
    * {@inheritdoc}
    */
   protected function tearDown(): void {
-    $vc = $this->container->get('dolt.version_control');
-    foreach (array_keys($vc->branches()) as $branch) {
-      if (str_starts_with($branch, 'ws-' . $this->databasePrefix)) {
-        $vc->deleteBranch($branch);
+    // setUp() skips early on other drivers, before the service is set.
+    if (isset($this->workspaces)) {
+      $vc = $this->container->get('dolt.version_control');
+      foreach (array_keys($vc->branches()) as $branch) {
+        if (str_starts_with($branch, 'ws-' . $this->databasePrefix)) {
+          $vc->deleteBranch($branch);
+        }
       }
     }
     parent::tearDown();
