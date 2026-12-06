@@ -155,6 +155,22 @@ for `DOLT_COMMIT`), and rolls both writes back. `CrossDatabaseTransactionTest`
 pins this. Coordinate the two in the application instead: merge the Drupal
 branch first, then update the bead, and treat the bead update as retryable.
 
+## Alternate backends (spike)
+
+CI runs core's kernel `Database` group on two more version-controlled
+engines, as informational legs, using core's own drivers:
+
+- **DoltLite** (beta), the SQLite fork on prolly trees, through core's
+  `sqlite` driver: `libdoltlite.so.0` is put in place of `libsqlite3.so.0`
+  for `pdo_sqlite` with `LD_LIBRARY_PATH`. DoltLite opens a branch per
+  connection, so it does not share the go-mysql-server transaction-status
+  bug (dolthub/dolt#12003).
+- **Doltgres** 1.x through core's `pgsql` driver.
+
+The version control service in this module speaks Dolt's MySQL dialect
+(`CALL DOLT_*`); DoltLite and Doltgres expose the same operations as
+functions (`SELECT dolt_commit(...)`), so a port is mostly the call syntax.
+
 ## Topology
 
 Speculative and reviewed changes need the live authoring site on a Dolt
