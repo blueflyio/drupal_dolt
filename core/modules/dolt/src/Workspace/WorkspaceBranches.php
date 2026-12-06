@@ -79,7 +79,7 @@ class WorkspaceBranches {
    * Publishes a workspace: merges its branch into main.
    *
    * @return array
-   *   A record of the decision.
+   *   The ledger record.
    *
    * @throws \Drupal\dolt\VersionControl\MergeConflictException
    *   When the workspace conflicts with main.
@@ -92,7 +92,7 @@ class WorkspaceBranches {
    * Discards a workspace without publishing it.
    *
    * @return array
-   *   A record of the decision.
+   *   The ledger record.
    */
   public function discard(string $workspaceId, string $note = ''): array {
     return $this->executor->reject($this->branch($workspaceId), $note);

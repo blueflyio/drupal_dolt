@@ -135,6 +135,16 @@ The method names mirror the core Workspaces manager
 service on Dolt sites. That delegation (an alternative workspace publisher
 and association storage) is not part of this change.
 
+## Branch ledger
+
+Every `approve()` and `reject()` (and so every workspace publish or
+discard) is recorded in the `branch_ledger` table on main: branch, trace id,
+base, head and merge commits, the last step's label, the reviewer's note
+and which tables changed. Deciding on the same branch head twice returns
+the existing record. `dolt.branch_ledger->asContext()` returns recent
+decisions as plain-text lines, so an agent can be told what was merged and
+what was rejected and why. An `ai_context` consumer is planned separately.
+
 ## Topology
 
 Speculative and reviewed changes need the live authoring site on a Dolt

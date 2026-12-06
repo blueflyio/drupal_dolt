@@ -34,6 +34,7 @@ class WorkspaceBranchesTest extends DriverSpecificKernelTestBase {
   protected function setUp(): void {
     parent::setUp();
     $this->installConfig(['system']);
+    $this->installSchema('dolt', ['branch_ledger']);
     $this->workspaces = $this->container->get('dolt.workspace_branches');
     $this->container->get('dolt.version_control')->commit('Test baseline');
   }

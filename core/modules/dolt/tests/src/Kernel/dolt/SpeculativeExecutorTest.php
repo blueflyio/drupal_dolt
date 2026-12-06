@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\dolt\Kernel\dolt;
 
+use Drupal\dolt\Speculative\BranchLedger;
 use Drupal\dolt\Speculative\ExecutionContext;
 use Drupal\dolt\Speculative\SpeculativeExecutor;
 use Drupal\dolt\VersionControl\VersionControlInterface;
@@ -35,11 +36,17 @@ class SpeculativeExecutorTest extends DriverSpecificKernelTestBase {
   protected VersionControlInterface $vc;
 
   /**
+   * The ledger.
+   */
+  protected BranchLedger $ledger;
+
+  /**
    * {@inheritdoc}
    */
   protected function setUp(): void {
     parent::setUp();
     $this->installConfig(['system']);
+    $this->installSchema('dolt', ['branch_ledger']);
     $this->connection->schema()->createTable('dolt_test_item', [
       'fields' => [
         'id' => ['type' => 'int', 'not null' => TRUE],
@@ -50,6 +57,7 @@ class SpeculativeExecutorTest extends DriverSpecificKernelTestBase {
     $this->connection->insert('dolt_test_item')->fields(['id' => 1, 'label' => 'one'])->execute();
     $this->vc = $this->container->get('dolt.version_control');
     $this->executor = $this->container->get('dolt.speculative_executor');
+    $this->ledger = $this->container->get('dolt.branch_ledger');
     $this->vc->commit('Test baseline');
   }
 
@@ -102,8 +110,11 @@ class SpeculativeExecutorTest extends DriverSpecificKernelTestBase {
     $this->assertSame('Speculative', $this->container->get('config.factory')->get('system.site')->get('name'));
     $this->assertArrayNotHasKey($context->branch(), $this->vc->branches());
     $this->assertNotSame($mainBefore, $this->vc->hashOf('main'));
-    $this->assertSame('Rename site and item', $record['label']);
-    $this->assertSame('Looks good', $record['note']);
+
+    // Approving the same head again changes nothing (at-most-once).
+    $this->assertSame($record, $this->ledger->find($context->branch(), $record['head_commit']));
+    $this->assertCount(1, $this->ledger->list());
+    $this->assertStringContainsString('merged ' . $context->branch() . ' (Rename site and item): changed config, dolt_test_item. Note: Looks good', $this->ledger->asContext()[0]);
   }
 
   /**
@@ -125,7 +136,7 @@ class SpeculativeExecutorTest extends DriverSpecificKernelTestBase {
   }
 
   /**
-   * Tests that a rejected branch is dropped.
+   * Tests that a rejected branch is dropped and recorded.
    */
   public function testReject(): void {
     $context = ExecutionContext::create();
@@ -136,7 +147,7 @@ class SpeculativeExecutorTest extends DriverSpecificKernelTestBase {
     $this->assertSame('rejected', $record['status']);
     $this->assertSame('one', $this->mainLabel());
     $this->assertArrayNotHasKey($context->branch(), $this->vc->branches());
-    $this->assertSame('Deletes everything', $record['note']);
+    $this->assertStringContainsString('rejected ' . $context->branch(), $this->ledger->asContext()[0]);
   }
 
   /**

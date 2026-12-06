@@ -22,16 +22,17 @@ use Drupal\dolt\VersionControl\VersionControlInterface;
  * branch.
  *
  * Approve merges the branch into main and deletes it; reject deletes it.
- * Approving a branch head that main already contains does not merge it
- * again (at-most-once for site data). Side effects outside the database,
- * such as sent mail or HTTP calls, are not versioned and are not undone by
- * a reject.
+ * Both are recorded in the branch ledger. Approving the same branch head
+ * twice merges once (at-most-once for site data). Side effects outside the
+ * database, such as sent mail or HTTP calls, are not versioned and are not
+ * undone by a reject.
  */
 class SpeculativeExecutor {
 
   public function __construct(
     protected VersionControlInterface $versionControl,
     protected Connection $connection,
+    protected BranchLedger $ledger,
     protected MemoryCacheInterface $entityMemoryCache,
     protected ConfigFactoryInterface $configFactory,
   ) {}
@@ -70,28 +71,29 @@ class SpeculativeExecutor {
   }
 
   /**
-   * Merges a branch into main and deletes the branch.
+   * Merges a branch into main, records it and deletes the branch.
    *
    * @param string $branch
    *   The branch.
    * @param string $note
-   *   An optional reviewer note.
+   *   An optional reviewer note for the ledger.
    *
    * @return array
-   *   A record of the decision.
+   *   The ledger record.
    *
    * @throws \Drupal\dolt\VersionControl\MergeConflictException
    *   When the branch conflicts with main. The branch is kept.
    */
   public function approve(string $branch, string $note = ''): array {
     $head = $this->versionControl->hashOf($branch);
+    if ($record = $this->ledger->find($branch, $head)) {
+      return $record;
+    }
     $base = $this->mergeBase($branch);
     $diff = $this->versionControl->diff($base, $head);
     $merge = $this->mergeOnce($branch, $base, $head);
     $this->resetCaches(TRUE);
-    $record = [
-      'branch' => $branch,
-      'status' => 'merged',
+    $record = $this->ledger->record($branch, 'merged', [
       'trace_id' => $this->traceIdOf($branch),
       'base_commit' => $base,
       'head_commit' => $head,
@@ -99,7 +101,8 @@ class SpeculativeExecutor {
       'label' => $this->lastStepLabel($branch),
       'note' => $note,
       'diff' => $diff,
-    ];
+    ]);
+    $this->versionControl->commit("Ledger: merged $branch");
     $this->versionControl->deleteBranch($branch);
     return $record;
   }
@@ -124,24 +127,26 @@ class SpeculativeExecutor {
   }
 
   /**
-   * Drops a branch without merging.
+   * Drops a branch without merging, and records the rejection.
    *
    * @return array
-   *   A record of the decision.
+   *   The ledger record.
    */
   public function reject(string $branch, string $note = ''): array {
     $head = $this->versionControl->hashOf($branch);
+    if ($record = $this->ledger->find($branch, $head)) {
+      return $record;
+    }
     $base = $this->mergeBase($branch);
-    $record = [
-      'branch' => $branch,
-      'status' => 'rejected',
+    $record = $this->ledger->record($branch, 'rejected', [
       'trace_id' => $this->traceIdOf($branch),
       'base_commit' => $base,
       'head_commit' => $head,
       'label' => $this->lastStepLabel($branch),
       'note' => $note,
       'diff' => $this->versionControl->diff($base, $head),
-    ];
+    ]);
+    $this->versionControl->commit("Ledger: rejected $branch");
     $this->versionControl->deleteBranch($branch);
     return $record;
   }
