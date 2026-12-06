@@ -1,0 +1,139 @@
+# Runs core's Database test group and the dolt module tests against stock
+# MySQL, a patched Dolt and stock Dolt, to show the Dolt driver adds no
+# regressions and to measure what dolthub/dolt#12003 still breaks.
+#
+# Stock Dolt reports SERVER_STATUS_IN_TRANS after a DDL implicit commit, so
+# PDO refuses the next beginTransaction() ("There is already an active
+# transaction"). Until dolthub/dolt#12003 is fixed upstream, the patched
+# engine is Dolt v2.8.0 built against its pinned go-mysql-server with the fix
+# from dolthub/go-mysql-server#3709 (commit b179cf3c) cherry-picked. The stock
+# leg is informational and allowed to fail.
+name: Dolt database tests
+
+on:
+  push:
+    branches: [ 'feature/dolt-core' ]
+  pull_request:
+    branches: [ '11.x' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dolt-db-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOLT_VERSION: v2.8.0
+  # go-mysql-server pinned by Dolt v2.8.0's go.mod (v0.20.1-0.20261204223742-c11ec7304103).
+  GMS_COMMIT: c11ec7304103f9fb182928b65f269f193c869120
+  # dolthub/go-mysql-server#3709: "Fix client-visible transaction status flag
+  # desync after DDL implicit commit" (tracked as dolthub/dolt#12003).
+  GMS_FIX_COMMIT: b179cf3c728831eb04c843348dccee873645042a
+
+jobs:
+  build-dolt:
+    name: Build patched Dolt
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: dolt-bin
+          key: dolt-${{ env.DOLT_VERSION }}-${{ env.GMS_COMMIT }}-${{ env.GMS_FIX_COMMIT }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+          cache: false
+      - name: Build Dolt with the go-mysql-server fix
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          git init -q dolt && git -C dolt fetch -q --depth 1 https://github.com/dolthub/dolt.git "refs/tags/$DOLT_VERSION" && git -C dolt checkout -q FETCH_HEAD
+          git init -q gms && git -C gms fetch -q --depth 50 https://github.com/dolthub/go-mysql-server.git "$GMS_COMMIT" refs/pull/3709/head:refs/pr/3709
+          git -C gms checkout -q "$GMS_COMMIT"
+          git -C gms -c user.name=ci -c user.email=ci@localhost cherry-pick "$GMS_FIX_COMMIT"
+          cd dolt/go
+          go mod edit -replace "github.com/dolthub/go-mysql-server=$GITHUB_WORKSPACE/gms"
+          go build -o "$GITHUB_WORKSPACE/dolt-bin/dolt" ./cmd/dolt
+      - run: dolt-bin/dolt version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dolt-patched
+          path: dolt-bin/dolt
+          retention-days: 7
+
+  test:
+    name: ${{ matrix.group }} on ${{ matrix.db }}
+    needs: build-dolt
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    continue-on-error: ${{ matrix.db == 'dolt-stock' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        db: [ mysql, dolt-patched, dolt-stock ]
+        group: [ Database, dolt ]
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: drupal
+        ports: [ '3306:3306' ]
+        options: --health-cmd="mysqladmin ping -proot" --health-interval=5s --health-retries=30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, gd
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - name: Fetch stock Dolt
+        if: matrix.db == 'dolt-stock'
+        run: |
+          mkdir -p dolt-bin
+          curl -fsSL "https://github.com/dolthub/dolt/releases/download/$DOLT_VERSION/dolt-linux-amd64.tar.gz" | tar xz
+          mv dolt-linux-amd64/bin/dolt dolt-bin/dolt
+      - name: Fetch patched Dolt
+        if: matrix.db == 'dolt-patched'
+        uses: actions/download-artifact@v4
+        with:
+          name: dolt-patched
+          path: dolt-bin
+      - name: Start Dolt sql-server
+        if: matrix.db != 'mysql'
+        run: |
+          chmod +x dolt-bin/dolt
+          sudo install dolt-bin/dolt /usr/local/bin/dolt
+          dolt version
+          dolt config --global --add user.name "Drupal CI"
+          dolt config --global --add user.email "ci@localhost"
+          mkdir -p "$RUNNER_TEMP/dolt/drupal" && (cd "$RUNNER_TEMP/dolt/drupal" && dolt init)
+          (cd "$RUNNER_TEMP/dolt" && nohup dolt sql-server --host 127.0.0.1 --port 3307 > "$RUNNER_TEMP/dolt-server.log" 2>&1 &)
+          for i in $(seq 1 60); do php -r 'new PDO("mysql:host=127.0.0.1;port=3307;dbname=drupal","root","");' 2>/dev/null && break; sleep 1; done
+          echo "SIMPLETEST_DB=dolt://root@127.0.0.1:3307/drupal?module=dolt" >> "$GITHUB_ENV"
+      - name: Use MySQL
+        if: matrix.db == 'mysql'
+        run: echo "SIMPLETEST_DB=mysql://root:root@127.0.0.1:3306/drupal" >> "$GITHUB_ENV"
+      - name: Run PHPUnit
+        env:
+          SIMPLETEST_BASE_URL: http://localhost
+        run: |
+          mkdir -p core/sites/simpletest sites/simpletest
+          vendor/bin/phpunit -c core --testsuite kernel --group "${{ matrix.group }}" --log-junit "junit-${{ matrix.db }}-${{ matrix.group }}.xml"
+      - name: Summarize
+        if: always()
+        run: |
+          php -r '$x = @simplexml_load_file($argv[1]); if (!$x) { echo "no junit\n"; exit; } $s = $x->testsuite; printf("%s: tests=%d failures=%d errors=%d skipped=%d\n", $argv[1], $s["tests"], $s["failures"], $s["errors"], $s["skipped"]);' "junit-${{ matrix.db }}-${{ matrix.group }}.xml" | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-${{ matrix.db }}-${{ matrix.group }}
+          path: |
+            junit-*.xml
+            ${{ runner.temp }}/dolt-server.log
+          retention-days: 14
