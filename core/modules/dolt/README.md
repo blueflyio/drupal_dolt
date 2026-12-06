@@ -1,0 +1,112 @@
+# Dolt database driver and version control (experimental)
+
+The `dolt` module is a database driver for [Dolt](https://docs.dolthub.com),
+a MySQL-compatible database with Git-style branches, commits, diffs and
+merges. It extends the core `mysql` driver and overrides only what Dolt does
+differently. It also provides `dolt.version_control`, a service for branch,
+commit, diff, merge and rollback through Dolt's SQL procedures.
+
+## Connecting
+
+```php
+$databases['default']['default'] = [
+  'driver' => 'dolt',
+  'namespace' => 'Drupal\\dolt\\Driver\\Database\\dolt',
+  'autoload' => 'core/modules/dolt/src/Driver/Database/dolt/',
+  'dependencies' => [
+    'mysql' => [
+      'namespace' => 'Drupal\\mysql',
+      'autoload' => 'core/modules/mysql/src/',
+    ],
+  ],
+  'database' => 'drupal',
+  'host' => '127.0.0.1',
+  'port' => 3306,
+  'username' => 'drupal',
+  'password' => '',
+  'isolation_level' => 'READ COMMITTED',
+];
+```
+
+As a URL, for example for `SIMPLETEST_DB`:
+`dolt://user:pass@127.0.0.1:3306/drupal?module=dolt`.
+
+A connection can be bound to a branch with the `branch` option. It then opens
+the branch-qualified database `drupal/<branch>`, so every query on that
+connection reads and writes the branch and no other connection is affected.
+
+## Version control service
+
+`dolt.version_control` (`VersionControlInterface`):
+
+| Method | Dolt SQL |
+| --- | --- |
+| `branchConnection($branch)` | connection key `<key>__dolt__<branch>` on `<db>/<branch>` |
+| `createBranch()`, `deleteBranch()`, `branches()` | `DOLT_BRANCH()`, `dolt_branches` |
+| `commit()` | `DOLT_ADD('-A')`, `DOLT_COMMIT()` |
+| `diff()` | `DOLT_DIFF_SUMMARY()`, `DOLT_DIFF()` |
+| `merge()` | `DOLT_MERGE('--no-ff')`, aborted on conflict |
+| `rollback()` | `DOLT_RESET('--hard')` |
+| `ensureIgnored()` | `dolt_ignore` |
+
+No method calls `DOLT_CHECKOUT`: branch state never leaks into the site's
+own connection or outlives a request.
+
+Configuration (the `config` table) and content (entity tables) are in the
+same database, so a commit versions both and a merge moves both. `diff()`
+decodes config rows into changed keys.
+
+### Tables that are never versioned
+
+`cache_*`, `cachetags`, `semaphore` (lock), `queue`, `sessions` and `flood`
+are added to `dolt_ignore`. They are never committed, so a merge never
+carries, conflicts on, or wipes them, and a new branch starts without them
+(Drupal recreates cache, lock and queue tables on demand).
+
+The better option for a site that runs on Dolt is to keep these bins out of
+SQL entirely: put cache, lock, flood, queue and sessions on Redis or Valkey
+(for example with the contributed `redis` module). `dolt_ignore` then covers
+anything left in SQL.
+
+## Topology
+
+Speculative and reviewed changes need the live authoring site on a Dolt
+branch, so the recommended topology is:
+
+1. **Authoring tier on Dolt as primary.** Governed authoring is low-write,
+   which is the workload Dolt handles well. Proposals, agent tool runs and
+   workspaces are branches; publishing is a merge.
+2. **Ephemeral bins on Redis/Valkey.** Cache, lock, session, queue and
+   flood live outside SQL. `dolt_ignore` covers any that remain, so merges
+   never wipe cache.
+3. **Optional delivery tier on MySQL/MariaDB or a read replica**, fed by
+   merges to `main`, for high-traffic anonymous delivery.
+
+This replaces the "Option 2" topology of the June 2026 whitepaper
+*Lightening Drupal CMS Core: The AMCS Control Plane*, which keeps Dolt as an
+off-hot-path mirror only. A mirror cannot run a change on a branch of the
+live site before it is approved.
+
+## Corrections to the design papers
+
+Facts in the June/August 2026 papers that are out of date:
+
+- Beads already runs on Dolt (in Gas City), not only on JSONL plus SQLite.
+- DoltLite exists (beta): an embedded, per-connection Dolt where a
+  connection opens `db@branch`.
+- Doltgres, the PostgreSQL-compatible sibling, is at 1.0.
+- The stock Dolt transaction bug Drupal hits is
+  [dolthub/dolt#12003](https://github.com/dolthub/dolt/issues/12003): after
+  a DDL statement implicitly commits, Dolt keeps reporting
+  `SERVER_STATUS_IN_TRANS`, so PDO refuses the next `beginTransaction()`
+  with "There is already an active transaction". The fix is proposed in
+  dolthub/go-mysql-server#3709.
+
+## Known limitations
+
+- Stock Dolt (2.8.0 and earlier) needs the go-mysql-server fix above. CI
+  builds Dolt v2.8.0 with it; see `.github/workflows/dolt-database-tests.yml`.
+- Dolt does not accept a storage engine clause on temporary tables; the
+  driver omits it.
+- External side effects of code run on a branch (mail, HTTP calls, files)
+  are not versioned and are not undone by dropping a branch.
