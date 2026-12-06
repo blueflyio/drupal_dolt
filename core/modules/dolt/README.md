@@ -145,6 +145,16 @@ the existing record. `dolt.branch_ledger->asContext()` returns recent
 decisions as plain-text lines, so an agent can be told what was merged and
 what was rejected and why. An `ai_context` consumer is planned separately.
 
+## Beads and Drupal on one Dolt server
+
+A Beads database and the Drupal database can share one Dolt sql-server, with
+the bead id used as the proposal branch name (`hq-xxxx`). One transaction
+cannot commit to both: Dolt 2.8.0 refuses with "Cannot atomically commit
+changes to more than one database" (and "more than one branch / database"
+for `DOLT_COMMIT`), and rolls both writes back. `CrossDatabaseTransactionTest`
+pins this. Coordinate the two in the application instead: merge the Drupal
+branch first, then update the bead, and treat the bead update as retryable.
+
 ## Topology
 
 Speculative and reviewed changes need the live authoring site on a Dolt
