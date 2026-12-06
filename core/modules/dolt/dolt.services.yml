@@ -1,2 +1,10 @@
 parameters:
   dolt.skip_procedural_hook_scan: true
+
+services:
+  _defaults:
+    autoconfigure: true
+  dolt.version_control:
+    class: Drupal\dolt\VersionControl\DoltVersionControl
+    arguments: ['@database']
+  Drupal\dolt\VersionControl\VersionControlInterface: '@dolt.version_control'
