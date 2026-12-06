@@ -1,0 +1,18 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupal\Tests\dolt\Kernel\dolt;
+
+use Drupal\Tests\mysql\Kernel\mysql\SqlModeTest as BaseMySqlTest;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+
+/**
+ * Runs the MySQL driver's SqlModeTest against the Dolt driver.
+ */
+#[Group('Database')]
+#[Group('dolt')]
+#[RunTestsInSeparateProcesses]
+class SqlModeTest extends BaseMySqlTest {
+}
