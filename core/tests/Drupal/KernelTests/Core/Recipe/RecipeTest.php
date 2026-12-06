@@ -10,6 +10,7 @@ use Drupal\Core\Recipe\RecipePreExistingConfigException;
 use Drupal\Core\Recipe\RecipeRunner;
 use Drupal\FunctionalTests\Core\Recipe\RecipeTestTrait;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -21,6 +22,7 @@ use PHPUnit\Framework\Attributes\TestWith;
 #[CoversClass(Recipe::class)]
 #[Group('Recipe')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class RecipeTest extends KernelTestBase {
 
   use RecipeTestTrait;
@@ -58,7 +60,7 @@ class RecipeTest extends KernelTestBase {
   /**
    * Tests creating a pre-existing configuration with a different configuration.
    *
-   * @legacy-covers ::createFromDirectory
+   * @see ::createFromDirectory
    */
   public function testPreExistingDifferentConfiguration(): void {
     // Install the node module, its dependencies and configuration.
@@ -78,7 +80,7 @@ class RecipeTest extends KernelTestBase {
   /**
    * Tests creating an existing configuration with the same configuration.
    *
-   * @legacy-covers ::createFromDirectory
+   * @see ::createFromDirectory
    */
   public function testPreExistingMatchingConfiguration(): void {
     // Install the node module, its dependencies and configuration.
@@ -127,7 +129,7 @@ class RecipeTest extends KernelTestBase {
   /**
    * Tests getting extra extension-specific info from a recipe.
    *
-   * @legacy-covers ::getExtra
+   * @see ::getExtra
    */
   public function testExtra(): void {
     $recipe = $this->createRecipe([

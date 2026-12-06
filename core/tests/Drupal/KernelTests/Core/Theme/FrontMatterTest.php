@@ -7,6 +7,7 @@ namespace Drupal\KernelTests\Core\Theme;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\Component\FrontMatter\FrontMatterTest as ComponentFrontMatterTest;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\DataProviderExternal;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -20,6 +21,7 @@ use Twig\Loader\FilesystemLoader;
  */
 #[Group('Twig')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment]
 class FrontMatterTest extends KernelTestBase {
 
   /**
@@ -72,8 +74,8 @@ class FrontMatterTest extends KernelTestBase {
   /**
    * Tests broken front matter.
    *
-   * @legacy-covers \Drupal\Core\Template\TwigEnvironment::getTemplateMetadata
-   * @legacy-covers \Drupal\Component\FrontMatter\Exception\FrontMatterParseException
+   * @see \Drupal\Core\Template\TwigEnvironment::getTemplateMetadata
+   * @see \Drupal\Component\FrontMatter\Exception\FrontMatterParseException
    */
   public function testFrontMatterBroken(): void {
     $source = "---\ncollection:\n-  key: foo\n  foo: bar\n---\n" . ComponentFrontMatterTest::SOURCE;
@@ -93,8 +95,8 @@ class FrontMatterTest extends KernelTestBase {
    * @param string $content
    *   The content to use for testing purposes.
    *
-   * @legacy-covers \Drupal\Core\Template\TwigEnvironment::compileSource
-   * @legacy-covers \Drupal\Core\Template\TwigEnvironment::getTemplateMetadata
+   * @see \Drupal\Core\Template\TwigEnvironment::compileSource
+   * @see \Drupal\Core\Template\TwigEnvironment::getTemplateMetadata
    */
   #[DataProviderExternal(ComponentFrontMatterTest::class, 'providerFrontMatterData')]
   public function testFrontMatter(?array $yaml, $line, $content = ComponentFrontMatterTest::SOURCE): void {

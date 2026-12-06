@@ -8,6 +8,7 @@ use Drupal\Core\Field\BaseFieldDefinition;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\KernelTests\Core\Entity\EntityKernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -16,6 +17,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('Field')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class FieldSettingsTest extends EntityKernelTestBase {
 
   /**
@@ -26,8 +28,8 @@ class FieldSettingsTest extends EntityKernelTestBase {
   /**
    * Tests base field settings.
    *
-   * @legacy-covers \Drupal\Core\Field\BaseFieldDefinition::getSettings
-   * @legacy-covers \Drupal\Core\Field\BaseFieldDefinition::setSettings
+   * @see \Drupal\Core\Field\BaseFieldDefinition::getSettings
+   * @see \Drupal\Core\Field\BaseFieldDefinition::setSettings
    */
   public function testBaseFieldSettings(): void {
     $base_field = BaseFieldDefinition::create('test_field');
@@ -81,8 +83,8 @@ class FieldSettingsTest extends EntityKernelTestBase {
   /**
    * Tests configurable field storage settings.
    *
-   * @legacy-covers \Drupal\field\Entity\FieldStorageConfig::getSettings
-   * @legacy-covers \Drupal\field\Entity\FieldStorageConfig::setSettings
+   * @see \Drupal\field\Entity\FieldStorageConfig::getSettings
+   * @see \Drupal\field\Entity\FieldStorageConfig::setSettings
    */
   public function testConfigurableFieldStorageSettings(): void {
     $field_storage = FieldStorageConfig::create([
@@ -111,8 +113,8 @@ class FieldSettingsTest extends EntityKernelTestBase {
   /**
    * Tests configurable field settings.
    *
-   * @legacy-covers \Drupal\field\Entity\FieldStorageConfig::getSettings
-   * @legacy-covers \Drupal\field\Entity\FieldStorageConfig::setSettings
+   * @see \Drupal\field\Entity\FieldStorageConfig::getSettings
+   * @see \Drupal\field\Entity\FieldStorageConfig::setSettings
    */
   public function testConfigurableFieldSettings(): void {
     $field_storage = FieldStorageConfig::create([

@@ -10,6 +10,7 @@ use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\field\Plugin\Validation\Constraint\NoFieldItemsExistWithHigherCardinalityValidator;
 use Drupal\Tests\field\Kernel\FieldKernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -20,6 +21,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversClass(NoFieldItemsExistWithHigherCardinalityValidator::class)]
 #[Group('field')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class NoFieldItemsExistWithHigherCardinalityTest extends FieldKernelTestBase {
 
   /**
@@ -51,7 +53,7 @@ class NoFieldItemsExistWithHigherCardinalityTest extends FieldKernelTestBase {
     $field_storage->set('cardinality', 1);
 
     $this->expectException(SchemaIncompleteException::class);
-    $this->expectExceptionMessageIs('Schema errors for field.storage.entity_test.field_int with the following errors: 0 [cardinality] The field &#039;field_int&#039; of entity type &#039;entity_test&#039; has more entries (2) than the cardinality (1) allows');
+    $this->expectExceptionMessageIs("Schema errors for field.storage.entity_test.field_int with the following errors: 0 [cardinality] The field 'field_int' of entity type 'entity_test' has more entries (2) than the cardinality (1) allows.");
     $field_storage->save();
   }
 

@@ -8,6 +8,7 @@ use Drupal\Component\FileSystem\FileSystem;
 use Drupal\Core\Database\Database;
 use Drupal\Core\Test\TestDatabase;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use GuzzleHttp\Client;
 use GuzzleHttp\Psr7\Request;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -33,6 +34,7 @@ use Symfony\Component\Process\Process;
 #[PreserveGlobalState(FALSE)]
 #[CoversNothing]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment]
 class TestSiteApplicationTest extends KernelTestBase {
 
   /**
@@ -70,7 +72,10 @@ class TestSiteApplicationTest extends KernelTestBase {
     $process = Process::fromShellCommandline($command_line, $this->root);
     $process->run();
 
-    $this->assertStringContainsString('The file core/tests/fixtures/empty_file.php.module does not contain a class', $process->getErrorOutput());
+    // Account for different line lengths in output formatting by removing new
+    // lines and extra spaces.
+    $output = str_replace(["\n", '  '], [' '], $process->getErrorOutput());
+    $this->assertStringContainsString('The file core/tests/fixtures/empty_file.php.module does not contain a class', $output);
   }
 
   /**

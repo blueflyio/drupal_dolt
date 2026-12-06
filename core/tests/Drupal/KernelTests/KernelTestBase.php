@@ -35,12 +35,11 @@ use Drupal\Tests\RandomGeneratorTrait;
 use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\TestTools\Comparator\MarkupInterfaceComparator;
 use Drupal\TestTools\Extension\SchemaInspector;
+use Drupal\TestTools\Extension\SharedEnvironment\SharedEnvironmentAllocator;
 use org\bovigo\vfs\vfsStream;
 use org\bovigo\vfs\vfsStreamDirectory;
 use org\bovigo\vfs\visitor\vfsStreamPrintVisitor;
 use PHPUnit\Framework\Attributes\After;
-use PHPUnit\Framework\Attributes\AfterClass;
-use PHPUnit\Framework\Attributes\BeforeClass;
 use PHPUnit\Framework\Exception;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Symfony\Component\DependencyInjection\Definition;
@@ -158,22 +157,30 @@ abstract class KernelTestBase extends DrupalTestCase implements ServiceProviderI
   protected ?ConfigImporter $configImporter;
 
   /**
-   * Environment variable carrying the shared prefix from parent to children.
-   */
-  private const string SHARED_DATABASE_PREFIX_ENV = 'DRUPAL_TEST_SHARED_DB_PREFIX';
-
-  /**
    * Name of the table recording the state of the shared database.
    */
   protected const string STATE_TABLE = 'test_shared_database_state';
 
   /**
-   * Tables that Drupal creates on its own, whatever a test method does.
+   * Tables that Drupal creates on demand.
+   *
+   * A test method may leave them behind: ::checkNoTableWasLeftBehind() ignores
+   * them.
    *
    * @var list<string>
    */
   protected const array INFRASTRUCTURE_TABLES = [
     'cache_container',
+    'cache_file_parsing',
+    'cachetags',
+    'config_export',
+    'config_import',
+    'config_snapshot',
+    'key_value_expire',
+    'menu_tree',
+    'queue',
+    'router',
+    'semaphore',
   ];
 
   /**
@@ -182,6 +189,20 @@ abstract class KernelTestBase extends DrupalTestCase implements ServiceProviderI
    * @var list<string>|null
    */
   private ?array $environmentTables = NULL;
+
+  /**
+   * Whether this test method built a shared environment for itself only.
+   *
+   * @see ::getTestDatabase()
+   */
+  private bool $environmentIsPrivate = FALSE;
+
+  /**
+   * The names of the modules that ::bootKernel() enabled for the test method.
+   *
+   * @var list<string>
+   */
+  private array $bootedModules = [];
 
   /**
    * The key value factory of the container that booted the test method.
@@ -296,80 +317,6 @@ abstract class KernelTestBase extends DrupalTestCase implements ServiceProviderI
   }
 
   /**
-   * Allocates one database prefix for the whole test class.
-   */
-  #[BeforeClass]
-  public static function allocateSharedDatabase(): void {
-    if (!static::sharesEnvironment()) {
-      return;
-    }
-    // PHPUnit runs this once in the test runner process, before it forks the
-    // first test method, and once again inside every forked process. The runner
-    // process allocates the prefix and exports it; the forked processes inherit
-    // the environment and read it back.
-    if (getenv(self::SHARED_DATABASE_PREFIX_ENV) !== FALSE) {
-      // A forked test method process: the prefix is already allocated.
-      return;
-    }
-    // Force a lock. This prefix stays in use for as long as the whole test
-    // class runs, so it has to be reserved against concurrent test runners.
-    $test_database = new TestDatabase(NULL, create_lock: TRUE);
-    putenv(self::SHARED_DATABASE_PREFIX_ENV . '=' . $test_database->getDatabasePrefix() . ':' . getmypid());
-  }
-
-  /**
-   * Drops the tables of the test class once all its test methods have run.
-   */
-  #[AfterClass]
-  public static function releaseSharedDatabase(): void {
-    if (!static::sharesEnvironment()) {
-      return;
-    }
-
-    $shared_database = getenv(self::SHARED_DATABASE_PREFIX_ENV);
-    if ($shared_database === FALSE) {
-      return;
-    }
-    [$prefix, $pid] = explode(':', $shared_database);
-    if ((int) $pid !== getmypid()) {
-      // A forked test method process: more test methods may still follow.
-      return;
-    }
-    putenv(self::SHARED_DATABASE_PREFIX_ENV);
-
-    // This runs in the test runner process, which has no bootstrapped Drupal,
-    // so the connection has to be set up from scratch.
-    $db_url = getenv('SIMPLETEST_DB');
-    if ($db_url === FALSE) {
-      return;
-    }
-
-    // Resolving the database driver reads its .info.yml and its class through
-    // paths that the extension discovery returns relative to the Drupal root.
-    // The working directory of the test runner process is not guaranteed to be
-    // that root, while the forked test method processes chdir() into it.
-    // @see _drupal_shutdown_function()
-    $working_directory = getcwd();
-    chdir(DRUPAL_ROOT);
-    try {
-      $connection_info = Database::convertDbUrlToConnectionInfo($db_url, TRUE);
-      $connection_info['prefix'] = $prefix;
-      Database::addConnectionInfo(__METHOD__, 'default', $connection_info);
-      $schema = Database::getConnection('default', __METHOD__)->schema();
-      foreach ($schema->findTables('%') as $table) {
-        $schema->dropTable($table);
-      }
-    }
-    finally {
-      Database::removeConnection(__METHOD__);
-      new TestDatabase($prefix)->releaseLock();
-      if ($working_directory !== FALSE) {
-        chdir($working_directory);
-      }
-    }
-  }
-
-  /**
    * Returns the test database for this test.
    *
    * The returned object determines the database prefix and the test site
@@ -382,12 +329,17 @@ abstract class KernelTestBase extends DrupalTestCase implements ServiceProviderI
     if (!static::sharesEnvironment()) {
       return new TestDatabase();
     }
-    $shared_database = getenv(self::SHARED_DATABASE_PREFIX_ENV);
-    if ($shared_database === FALSE) {
-      throw new \RuntimeException(sprintf('%s did not receive a shared database prefix from the test runner process. The prefix travels in the %s environment variable, which the forked test method process inherits.', static::class, self::SHARED_DATABASE_PREFIX_ENV));
+    $prefix = SharedEnvironmentAllocator::getDatabasePrefix(static::class);
+    if ($prefix !== NULL) {
+      return new TestDatabase($prefix);
     }
-    [$prefix] = explode(':', $shared_database);
-    return new TestDatabase($prefix);
+    // No database was allocated for the whole test class, so this test method
+    // builds the environment for itself, and ::tearDown() drops it.
+    // A test method that follows the rules of a shared environment keeps
+    // working, only the test class runs slower.
+    $this->environmentIsPrivate = TRUE;
+    trigger_error(sprintf('%s shares its environment between its test methods, but no database was allocated for the test class, so every test method builds the environment again. Register the %s extension in the PHPUnit configuration file.', static::class, SharedEnvironmentAllocator::class), E_USER_WARNING);
+    return new TestDatabase();
   }
 
   /**
@@ -450,7 +402,7 @@ abstract class KernelTestBase extends DrupalTestCase implements ServiceProviderI
     // Add this test class as a service provider.
     $GLOBALS['conf']['container_service_providers']['test'] = $this;
 
-    $modules = self::getModulesToEnable(static::class);
+    $modules = static::getModulesToEnable(static::class);
 
     // When a module is providing the database driver, then enable that module.
     $connection_info = Database::getConnectionInfo();
@@ -516,6 +468,7 @@ abstract class KernelTestBase extends DrupalTestCase implements ServiceProviderI
       'module' => array_fill_keys($modules, 0),
       'theme' => $themes,
     ]);
+    $this->bootedModules = array_values(array_unique($modules));
 
     $settings = Settings::getAll();
     $settings['php_storage']['default'] = [
@@ -556,8 +509,15 @@ abstract class KernelTestBase extends DrupalTestCase implements ServiceProviderI
     $kernel->resetContainer();
 
     if ($record === NULL) {
+      $extension = $config_storage->read('core.extension');
       try {
         $this->setUpEnvironment();
+        // ::setUpEnvironment() may have rebuilt the container, so read through
+        // the current one.
+        $changes = $this->getCoreExtensionChanges($extension, $this->container->get('config.storage')->read('core.extension'));
+        if ($changes) {
+          throw $this->createModuleListChangeException($changes);
+        }
       }
       catch (\Throwable $e) {
         // The initial state is half built. Record that, so the test methods
@@ -836,7 +796,18 @@ abstract class KernelTestBase extends DrupalTestCase implements ServiceProviderI
       $this->kernel->shutdown();
     }
 
-    $this->tearDownEnvironment();
+    try {
+      $this->tearDownEnvironment();
+    }
+    finally {
+      // If the test shares the environment, but the SharedEnvironmentAllocator
+      // extension is not registered, the test method built the environment in a
+      // database of its own, so its tables need to be explicitly dropped, to
+      // avoid breaking shared environment checks.
+      if ($this->environmentIsPrivate) {
+        $this->dropTestTables();
+      }
+    }
 
     // If the test used the regular file system, remove any files created.
     if (isset($this->siteDirectory) && !str_starts_with($this->siteDirectory, 'vfs://')) {
@@ -876,6 +847,19 @@ abstract class KernelTestBase extends DrupalTestCase implements ServiceProviderI
    *   Whatever ::resetEnvironment() threw, once the failure is recorded.
    */
   protected function tearDownEnvironment(): void {
+    // Check the module list before ::resetEnvironment() runs: restoring the
+    // module list there would not remove what the modules left in the
+    // database, and ::bootKernel() writes the module list again for every test
+    // method anyway.
+    if (static::sharesEnvironment() && $this->environmentTables !== NULL) {
+      try {
+        $this->checkNoModuleWasEnabledOrDisabled();
+      }
+      catch (\Throwable $e) {
+        $this->invalidateDatabaseState($e->getMessage());
+        throw $e;
+      }
+    }
     try {
       $this->resetEnvironment();
     }
@@ -896,9 +880,15 @@ abstract class KernelTestBase extends DrupalTestCase implements ServiceProviderI
    * @see \Drupal\TestTools\Attribute\ShareEnvironment
    */
   protected function resetEnvironment(): void {
-    if (static::sharesEnvironment()) {
-      return;
+    if (!static::sharesEnvironment()) {
+      $this->dropTestTables();
     }
+  }
+
+  /**
+   * Drops the tables of the test database.
+   */
+  private function dropTestTables(): void {
     // Remove all prefixed tables.
     $original_connection_info = Database::getConnectionInfo('simpletest_original_default');
     $original_prefix = $original_connection_info['default']['prefix'] ?? NULL;
@@ -1037,11 +1027,16 @@ abstract class KernelTestBase extends DrupalTestCase implements ServiceProviderI
    *   is not applied.
    *
    * @throws \LogicException
-   *   If any module in $modules is already enabled.
+   *   If any module in $modules is already enabled, or if the test class shares
+   *   its environment.
    * @throws \RuntimeException
    *   If a module is not enabled after enabling it.
    */
   protected function enableModules(array $modules): void {
+    if (static::sharesEnvironment() && ($new_modules = array_diff($modules, array_keys($this->container->get('module_handler')->getModuleList())))) {
+      sort($new_modules);
+      throw $this->createModuleListChangeException(['enabled' => 'enabled ' . implode(', ', $new_modules)]);
+    }
     // Perform an ExtensionDiscovery scan as this function may receive a
     // profile that is not the current profile, and we don't yet have a cached
     // way to receive inactive profile information.
@@ -1097,11 +1092,15 @@ abstract class KernelTestBase extends DrupalTestCase implements ServiceProviderI
    *   removed from the active module list.
    *
    * @throws \LogicException
-   *   If any module in $modules is already disabled.
+   *   If any module in $modules is already disabled, or if the test class
+   *   shares its environment.
    * @throws \RuntimeException
    *   If a module is not disabled after disabling it.
    */
   protected function disableModules(array $modules): void {
+    if (static::sharesEnvironment() && $modules) {
+      throw $this->createModuleListChangeException(['disabled' => 'disabled ' . implode(', ', $modules)]);
+    }
     // Unset the list of modules in the extension handler.
     $module_handler = $this->container->get('module_handler');
     $module_filenames = $module_handler->getModuleList();
@@ -1268,6 +1267,77 @@ abstract class KernelTestBase extends DrupalTestCase implements ServiceProviderI
     if ($added_tables !== []) {
       throw new \RuntimeException(sprintf('%s left %s behind. A test method that adds to the database schema must remove what it added, in ::resetEnvironment().', static::class, implode(', ', $added_tables)));
     }
+  }
+
+  /**
+   * Fails when a test method left the module list changed.
+   *
+   * Module weights and the install profile are not checked: ::bootKernel()
+   * writes them again for every test method, and a module leaves no data
+   * behind by changing them.
+   *
+   * @see \Drupal\TestTools\Attribute\ShareEnvironment
+   */
+  protected function checkNoModuleWasEnabledOrDisabled(): void {
+    $changes = $this->getCoreExtensionChanges(
+      ['module' => array_fill_keys($this->bootedModules, 0)],
+      $this->container->get('config.storage')->read('core.extension'),
+    );
+    $changes = array_intersect_key($changes, array_flip(['enabled', 'disabled']));
+    if ($changes) {
+      throw $this->createModuleListChangeException($changes);
+    }
+  }
+
+  /**
+   * Describes how the modules in the core.extension configuration changed.
+   *
+   * The theme list is not compared: ::bootKernel() keeps it between test
+   * methods.
+   *
+   * @param array $before
+   *   The core.extension configuration before the change.
+   * @param array $after
+   *   The core.extension configuration after the change.
+   *
+   * @return array<string, string>
+   *   The changes, keyed by "enabled", "disabled", "weights" and "profile". For
+   *   example, ['enabled' => 'enabled field, node'].
+   */
+  protected function getCoreExtensionChanges(array $before, array $after): array {
+    $before_modules = $before['module'] ?? [];
+    $after_modules = $after['module'] ?? [];
+    $changes = [];
+    if ($enabled = array_keys(array_diff_key($after_modules, $before_modules))) {
+      sort($enabled);
+      $changes['enabled'] = 'enabled ' . implode(', ', $enabled);
+    }
+    if ($disabled = array_keys(array_diff_key($before_modules, $after_modules))) {
+      sort($disabled);
+      $changes['disabled'] = 'disabled ' . implode(', ', $disabled);
+    }
+    if (array_diff_assoc(array_intersect_key($after_modules, $before_modules), $before_modules)) {
+      $changes['weights'] = 'changed the module weights';
+    }
+    if (($after['profile'] ?? NULL) !== ($before['profile'] ?? NULL)) {
+      $changes['profile'] = 'changed the install profile';
+    }
+    return $changes;
+  }
+
+  /**
+   * Creates the exception for a change to the modules.
+   *
+   * @param array<string, string> $changes
+   *   The changes, as returned by ::getCoreExtensionChanges().
+   *
+   * @return \LogicException
+   *   The exception to throw.
+   *
+   * @see \Drupal\TestTools\Attribute\ShareEnvironment
+   */
+  private function createModuleListChangeException(array $changes): \LogicException {
+    return new \LogicException(sprintf('%s %s, which a test class that shares its environment must not do. See \\%s.', static::class, implode(' and ', $changes), ShareEnvironment::class));
   }
 
   /**

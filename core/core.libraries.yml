@@ -2,10 +2,10 @@
 
 ckeditor5:
   remote: https://github.com/ckeditor/ckeditor5
-  version: "48.5.1"
+  version: "49.1.0"
   license:
     name: GPL-2.0-or-later
-    url: https://raw.githubusercontent.com/ckeditor/ckeditor5/v48.5.1/LICENSE.md
+    url: https://raw.githubusercontent.com/ckeditor/ckeditor5/v49.1.0/LICENSE.md
     gpl-compatible: true
   js:
     # This file is not aggregated to force the creation of a new aggregate file
@@ -21,133 +21,133 @@ ckeditor5:
     - core/ckeditor5.translations
 
 ckeditor5.editorClassic:
-  version: "48.5.1"
+  version: "49.1.0"
   deprecated: The "%library_id%" asset library is deprecated in drupal:12.0.0 and is removed from drupal:13.0.0. All CKEditor 5 plugins are now in the core/ckeditor5 library. See https://www.drupal.org/node/3581531
   dependencies:
     - core/ckeditor5
 
 ckeditor5.editorDecoupled:
-  version: "48.5.1"
+  version: "49.1.0"
   deprecated: The "%library_id%" asset library is deprecated in drupal:12.0.0 and is removed from drupal:13.0.0. All CKEditor 5 plugins are now in the core/ckeditor5 library. See https://www.drupal.org/node/3581531
   dependencies:
     - core/ckeditor5
 
 ckeditor5.essentials:
-  version: "48.5.1"
+  version: "49.1.0"
   deprecated: The "%library_id%" asset library is deprecated in drupal:12.0.0 and is removed from drupal:13.0.0. All CKEditor 5 plugins are now in the core/ckeditor5 library. See https://www.drupal.org/node/3581531
   dependencies:
     - core/ckeditor5
 
 ckeditor5.heading:
-  version: "48.5.1"
+  version: "49.1.0"
   deprecated: The "%library_id%" asset library is deprecated in drupal:12.0.0 and is removed from drupal:13.0.0. All CKEditor 5 plugins are now in the core/ckeditor5 library. See https://www.drupal.org/node/3581531
   dependencies:
     - core/ckeditor5
 
 ckeditor5.basic:
-  version: "48.5.1"
+  version: "49.1.0"
   deprecated: The "%library_id%" asset library is deprecated in drupal:12.0.0 and is removed from drupal:13.0.0. All CKEditor 5 plugins are now in the core/ckeditor5 library. See https://www.drupal.org/node/3581531
   dependencies:
     - core/ckeditor5
 
 ckeditor5.specialCharacters:
-  version: "48.5.1"
+  version: "49.1.0"
   deprecated: The "%library_id%" asset library is deprecated in drupal:12.0.0 and is removed from drupal:13.0.0. All CKEditor 5 plugins are now in the core/ckeditor5 library. See https://www.drupal.org/node/3581531
   dependencies:
     - core/ckeditor5
 
 ckeditor5.blockquote:
-  version: "48.5.1"
+  version: "49.1.0"
   deprecated: The "%library_id%" asset library is deprecated in drupal:12.0.0 and is removed from drupal:13.0.0. All CKEditor 5 plugins are now in the core/ckeditor5 library. See https://www.drupal.org/node/3581531
   dependencies:
     - core/ckeditor5
 
 ckeditor5.image:
-  version: "48.5.1"
+  version: "49.1.0"
   deprecated: The "%library_id%" asset library is deprecated in drupal:12.0.0 and is removed from drupal:13.0.0. All CKEditor 5 plugins are now in the core/ckeditor5 library. See https://www.drupal.org/node/3581531
   dependencies:
     - core/ckeditor5
 
 ckeditor5.link:
-  version: "48.5.1"
+  version: "49.1.0"
   deprecated: The "%library_id%" asset library is deprecated in drupal:12.0.0 and is removed from drupal:13.0.0. All CKEditor 5 plugins are now in the core/ckeditor5 library. See https://www.drupal.org/node/3581531
   dependencies:
     - core/ckeditor5
 
 ckeditor5.list:
-  version: "48.5.1"
+  version: "49.1.0"
   deprecated: The "%library_id%" asset library is deprecated in drupal:12.0.0 and is removed from drupal:13.0.0. All CKEditor 5 plugins are now in the core/ckeditor5 library. See https://www.drupal.org/node/3581531
   dependencies:
     - core/ckeditor5
 
 ckeditor5.horizontalLine:
-  version: "48.5.1"
+  version: "49.1.0"
   deprecated: The "%library_id%" asset library is deprecated in drupal:12.0.0 and is removed from drupal:13.0.0. All CKEditor 5 plugins are now in the core/ckeditor5 library. See https://www.drupal.org/node/3581531
   dependencies:
     - core/ckeditor5
 
 ckeditor5.htmlSupport:
-  version: "48.5.1"
+  version: "49.1.0"
   deprecated: The "%library_id%" asset library is deprecated in drupal:12.0.0 and is removed from drupal:13.0.0. All CKEditor 5 plugins are now in the core/ckeditor5 library. See https://www.drupal.org/node/3581531
   dependencies:
     - core/ckeditor5
 
 ckeditor5.alignment:
-  version: "48.5.1"
+  version: "49.1.0"
   deprecated: The "%library_id%" asset library is deprecated in drupal:12.0.0 and is removed from drupal:13.0.0. All CKEditor 5 plugins are now in the core/ckeditor5 library. See https://www.drupal.org/node/3581531
   dependencies:
     - core/ckeditor5
 
 ckeditor5.removeFormat:
-  version: "48.5.1"
+  version: "49.1.0"
   deprecated: The "%library_id%" asset library is deprecated in drupal:12.0.0 and is removed from drupal:13.0.0. All CKEditor 5 plugins are now in the core/ckeditor5 library. See https://www.drupal.org/node/3581531
   dependencies:
     - core/ckeditor5
 
 ckeditor5.pasteFromOffice:
-  version: "48.5.1"
+  version: "49.1.0"
   deprecated: The "%library_id%" asset library is deprecated in drupal:12.0.0 and is removed from drupal:13.0.0. All CKEditor 5 plugins are now in the core/ckeditor5 library. See https://www.drupal.org/node/3581531
   dependencies:
     - core/ckeditor5
 
 ckeditor5.indent:
-  version: "48.5.1"
+  version: "49.1.0"
   deprecated: The "%library_id%" asset library is deprecated in drupal:12.0.0 and is removed from drupal:13.0.0. All CKEditor 5 plugins are now in the core/ckeditor5 library. See https://www.drupal.org/node/3581531
   dependencies:
     - core/ckeditor5
 
 ckeditor5.sourceEditing:
-  version: "48.5.1"
+  version: "49.1.0"
   deprecated: The "%library_id%" asset library is deprecated in drupal:12.0.0 and is removed from drupal:13.0.0. All CKEditor 5 plugins are now in the core/ckeditor5 library. See https://www.drupal.org/node/3581531
   dependencies:
     - core/ckeditor5
 
 ckeditor5.table:
-  version: "48.5.1"
+  version: "49.1.0"
   deprecated: The "%library_id%" asset library is deprecated in drupal:12.0.0 and is removed from drupal:13.0.0. All CKEditor 5 plugins are now in the core/ckeditor5 library. See https://www.drupal.org/node/3581531
   dependencies:
     - core/ckeditor5
 
 ckeditor5.language:
-  version: "48.5.1"
+  version: "49.1.0"
   deprecated: The "%library_id%" asset library is deprecated in drupal:12.0.0 and is removed from drupal:13.0.0. All CKEditor 5 plugins are now in the core/ckeditor5 library. See https://www.drupal.org/node/3581531
   dependencies:
     - core/ckeditor5
 
 ckeditor5.codeBlock:
-  version: "48.5.1"
+  version: "49.1.0"
   deprecated: The "%library_id%" asset library is deprecated in drupal:12.0.0 and is removed from drupal:13.0.0. All CKEditor 5 plugins are now in the core/ckeditor5 library. See https://www.drupal.org/node/3581531
   dependencies:
     - core/ckeditor5
 
 ckeditor5.showBlocks:
-  version: "48.5.1"
+  version: "49.1.0"
   deprecated: The "%library_id%" asset library is deprecated in drupal:12.0.0 and is removed from drupal:13.0.0. All CKEditor 5 plugins are now in the core/ckeditor5 library. See https://www.drupal.org/node/3581531
   dependencies:
     - core/ckeditor5
 
 ckeditor5.style:
-  version: "48.5.1"
+  version: "49.1.0"
   deprecated: The "%library_id%" asset library is deprecated in drupal:12.0.0 and is removed from drupal:13.0.0. All CKEditor 5 plugins are now in the core/ckeditor5 library. See https://www.drupal.org/node/3581531
   dependencies:
     - core/ckeditor5
@@ -162,13 +162,13 @@ ckeditor5.translations:
     assets/vendor/ckeditor5/translation.js: {}
 
 ckeditor5.autoformat:
-  version: "48.5.1"
+  version: "49.1.0"
   deprecated: The "%library_id%" asset library is deprecated in drupal:12.0.0 and is removed from drupal:13.0.0. All CKEditor 5 plugins are now in the core/ckeditor5 library. See https://www.drupal.org/node/3581531
   dependencies:
     - core/ckeditor5
 
 ckeditor5.fullscreen:
-  version: "48.5.1"
+  version: "49.1.0"
   deprecated: The "%library_id%" asset library is deprecated in drupal:12.0.0 and is removed from drupal:13.0.0. All CKEditor 5 plugins are now in the core/ckeditor5 library. See https://www.drupal.org/node/3581531
   dependencies:
     - core/ckeditor5
@@ -624,14 +624,28 @@ drupal.vertical-tabs:
   before:
     - core/drupal.collapse
 
+font:
+  remote: https://github.com/rsms/inter
+  version: "4.0"
+  license:
+    name: SIL Open Font License 1.1
+    url: https://raw.githubusercontent.com/rsms/inter/v4.0/LICENSE.txt
+    gpl-compatible: true
+  css:
+    base:
+      misc/fonts/inter.css: {}
+  fonts:
+    misc/fonts/inter-latin.woff2:
+      preload: true
+
 htmx:
   aggregate_target:
     js: 'htmx'
   remote: https://github.com/bigskysoftware/htmx
-  version: "4.0.0"
+  version: "4.0.2"
   license:
     name: Zero-Clause BSD
-    url:  https://raw.githubusercontent.com/bigskysoftware/htmx/refs/tags/v4.0.0/LICENSE
+    url:  https://raw.githubusercontent.com/bigskysoftware/htmx/refs/tags/v4.0.2/LICENSE
     gpl-compatible: true
   js:
     assets/vendor/htmx/htmx.min.js: { minified: true }
@@ -651,10 +665,10 @@ internal.floating-ui:
 
 jquery:
   remote: https://github.com/jquery/jquery
-  version: "4.0.0"
+  version: "4.1.0"
   license:
     name: MIT
-    url: https://raw.githubusercontent.com/jquery/jquery/4.0.0/LICENSE.txt
+    url: https://raw.githubusercontent.com/jquery/jquery/4.1.0/LICENSE.txt
     gpl-compatible: true
   js:
     # jquery.min.js is explicitly set to preprocess: false to prevent its
@@ -719,20 +733,20 @@ sortable:
 
 tabbable:
   remote: https://github.com/focus-trap/tabbable
-  version: "6.5.0"
+  version: "6.5.2"
   license:
     name: MIT
-    url: https://raw.githubusercontent.com/focus-trap/tabbable/v6.5.0/LICENSE
+    url: https://raw.githubusercontent.com/focus-trap/tabbable/v6.5.2/LICENSE
     gpl-compatible: true
   js:
     assets/vendor/tabbable/index.umd.min.js: { minified: true, preprocess: false }
 
 transliteration:
   remote: https://github.com/yf-hk/transliteration
-  version: "2.6.1"
+  version: "2.7.0"
   license:
     name: MIT
-    url: https://raw.githubusercontent.com/yf-hk/transliteration/refs/tags/v2.6.1/LICENSE.txt
+    url: https://raw.githubusercontent.com/yf-hk/transliteration/refs/tags/v2.7.0/LICENSE.txt
     gpl-compatible: true
   js:
     assets/vendor/transliteration/bundle.umd.min.js: { minified: true, preprocess: false }
@@ -775,3 +789,9 @@ drupal.fieldListKeyboardNavigation:
   dependencies:
     - core/drupal
     - core/tabbable
+
+filter-empty-container:
+  version: VERSION
+  css:
+    component:
+      misc/filter-empty-container.css: {}

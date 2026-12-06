@@ -9,7 +9,6 @@ use Drupal\Tests\BrowserTestBase;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
-// cspell:ignore abcdefghijklmnop
 /**
  * Tests asset aggregation.
  */
@@ -194,7 +193,7 @@ class AssetOptimizationTest extends BrowserTestBase {
    */
   protected function assertAggregate(string $url, bool $from_php = TRUE, ?string $content_type = NULL, bool $test_compression = TRUE): void {
     $url = $this->getAbsoluteUrl($url);
-    if (!stripos($url, $this->fileAssetsPath) !== FALSE) {
+    if (!stripos($url, $this->fileAssetsPath)) {
       return;
     }
     $session = $this->getSession();

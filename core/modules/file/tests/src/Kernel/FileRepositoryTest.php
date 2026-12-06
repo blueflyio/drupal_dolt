@@ -12,6 +12,7 @@ use Drupal\Core\File\FileExists;
 use Drupal\Core\StreamWrapper\StreamWrapperManagerInterface;
 use Drupal\file\Entity\File;
 use Drupal\file\FileRepository;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -22,6 +23,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversClass(FileRepository::class)]
 #[Group('file')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class FileRepositoryTest extends FileManagedUnitTestBase {
 
   /**
@@ -42,7 +44,7 @@ class FileRepositoryTest extends FileManagedUnitTestBase {
   /**
    * Tests the writeData() method.
    *
-   * @legacy-covers ::writeData
+   * @see ::writeData
    */
   public function testWithFilename(): void {
     $contents = $this->randomMachineName();
@@ -72,7 +74,7 @@ class FileRepositoryTest extends FileManagedUnitTestBase {
   /**
    * Tests writeData() when renaming around an existing file.
    *
-   * @legacy-covers ::writeData
+   * @see ::writeData
    */
   public function testExistingRename(): void {
     // Setup a file to overwrite.
@@ -104,7 +106,7 @@ class FileRepositoryTest extends FileManagedUnitTestBase {
   /**
    * Tests writeData() when replacing an existing file.
    *
-   * @legacy-covers ::writeData
+   * @see ::writeData
    */
   public function testExistingReplace(): void {
     // Setup a file to overwrite.
@@ -135,7 +137,7 @@ class FileRepositoryTest extends FileManagedUnitTestBase {
   /**
    * Tests that writeData() fails overwriting an existing file.
    *
-   * @legacy-covers ::writeData
+   * @see ::writeData
    */
   public function testExistingError(): void {
     $contents = $this->randomMachineName();
@@ -162,7 +164,7 @@ class FileRepositoryTest extends FileManagedUnitTestBase {
   /**
    * Tests for an invalid stream wrapper.
    *
-   * @legacy-covers ::writeData
+   * @see ::writeData
    */
   public function testInvalidStreamWrapper(): void {
     $this->expectException(InvalidStreamWrapperException::class);
@@ -173,7 +175,7 @@ class FileRepositoryTest extends FileManagedUnitTestBase {
   /**
    * Tests for entity storage exception.
    *
-   * @legacy-covers ::writeData
+   * @see ::writeData
    */
   public function testEntityStorageException(): void {
     /** @var \Drupal\Core\Entity\EntityTypeManager $entityTypeManager */

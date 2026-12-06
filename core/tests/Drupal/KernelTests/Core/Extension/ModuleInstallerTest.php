@@ -12,6 +12,7 @@ use Drupal\Core\Extension\ModuleInstaller;
 use Drupal\Core\Logger\RfcLoggerTrait;
 use Drupal\Core\Logger\RfcLogLevel;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -26,6 +27,7 @@ use Symfony\Component\Routing\Exception\RouteNotFoundException;
 #[CoversClass(ModuleInstaller::class)]
 #[Group('Extension')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class ModuleInstallerTest extends KernelTestBase implements LoggerInterface {
 
   use RfcLoggerTrait;
@@ -33,8 +35,8 @@ class ModuleInstallerTest extends KernelTestBase implements LoggerInterface {
   /**
    * Tests that routes are rebuilt during install and uninstall of modules.
    *
-   * @legacy-covers ::install
-   * @legacy-covers ::uninstall
+   * @see ::install
+   * @see ::uninstall
    */
   public function testRouteRebuild(): void {
     // Remove the routing table manually to ensure it can be created lazily
@@ -53,7 +55,7 @@ class ModuleInstallerTest extends KernelTestBase implements LoggerInterface {
   /**
    * Tests config changes by hook_install() are saved for dependent modules.
    *
-   * @legacy-covers ::install
+   * @see ::install
    */
   public function testConfigChangeOnInstall(): void {
     // Install the child module so the parent is installed automatically.
@@ -69,7 +71,7 @@ class ModuleInstallerTest extends KernelTestBase implements LoggerInterface {
   /**
    * Tests cache bins defined by modules are removed when uninstalled.
    *
-   * @legacy-covers ::removeCacheBins
+   * @see ::removeCacheBins
    */
   public function testCacheBinCleanup(): void {
     $schema = $this->container->get('database')->schema();
@@ -118,7 +120,7 @@ class ModuleInstallerTest extends KernelTestBase implements LoggerInterface {
   /**
    * Tests install with a module with an invalid core version constraint.
    *
-   * @legacy-covers ::install
+   * @see ::install
    */
   #[DataProvider('providerTestInvalidCoreInstall')]
   public function testInvalidCoreInstall(string $module_name, bool $install_dependencies): void {
@@ -146,7 +148,7 @@ class ModuleInstallerTest extends KernelTestBase implements LoggerInterface {
   /**
    * Tests install with a dependency with an invalid core version constraint.
    *
-   * @legacy-covers ::install
+   * @see ::install
    */
   public function testDependencyInvalidCoreInstall(): void {
     $this->expectException(MissingDependencyException::class);
@@ -157,7 +159,7 @@ class ModuleInstallerTest extends KernelTestBase implements LoggerInterface {
   /**
    * Tests no dependencies install with a dependency with invalid core.
    *
-   * @legacy-covers ::install
+   * @see ::install
    */
   public function testDependencyInvalidCoreInstallNoDependencies(): void {
     $this->assertTrue($this->container->get('module_installer')->install(['system_incompatible_core_version_dependencies_test'], FALSE));
@@ -166,7 +168,7 @@ class ModuleInstallerTest extends KernelTestBase implements LoggerInterface {
   /**
    * Tests trying to install an obsolete module.
    *
-   * @legacy-covers ::install
+   * @see ::install
    */
   public function testObsoleteInstall(): void {
     $this->expectException(ObsoleteExtensionException::class);
@@ -182,7 +184,7 @@ class ModuleInstallerTest extends KernelTestBase implements LoggerInterface {
    * @param int $count
    *   The number of times the container should have been rebuilt.
    *
-   * @legacy-covers ::install
+   * @see ::install
    */
   #[DataProvider('containerRebuildRequiredProvider')]
   public function testContainerRebuildRequired(array $modules, int $count): void {
@@ -216,7 +218,7 @@ class ModuleInstallerTest extends KernelTestBase implements LoggerInterface {
   /**
    * Tests trying to install a deprecated module.
    *
-   * @legacy-covers ::install
+   * @see ::install
    */
   #[IgnoreDeprecations]
   public function testDeprecatedInstall(): void {

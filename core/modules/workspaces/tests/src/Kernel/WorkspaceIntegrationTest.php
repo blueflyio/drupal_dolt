@@ -8,6 +8,7 @@ use Drupal\Core\Entity\EntityStorageException;
 use Drupal\Core\Form\FormState;
 use Drupal\Core\Session\AnonymousUserSession;
 use Drupal\entity_test\Entity\EntityTestMulRevPub;
+use Drupal\entity_test\Entity\EntityTestRevPub;
 use Drupal\form_test\Form\FormTestAlterForm;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\language\Entity\ConfigurableLanguage;
@@ -16,6 +17,7 @@ use Drupal\Tests\field\Traits\EntityReferenceFieldCreationTrait;
 use Drupal\Tests\node\Traits\ContentTypeCreationTrait;
 use Drupal\Tests\node\Traits\NodeCreationTrait;
 use Drupal\Tests\user\Traits\UserCreationTrait;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\views\Tests\ViewResultAssertionTrait;
 use Drupal\views\Views;
 use Drupal\workspaces\Entity\Workspace;
@@ -32,6 +34,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[Group('workspaces')]
 #[Group('#slow')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class WorkspaceIntegrationTest extends KernelTestBase {
 
   use ContentTypeCreationTrait;
@@ -399,10 +402,10 @@ class WorkspaceIntegrationTest extends KernelTestBase {
   /**
    * Tests the workspace association data integrity for entity CRUD operations.
    *
-   * @legacy-covers \Drupal\workspaces\Hook\EntityOperations::entityPresave
-   * @legacy-covers \Drupal\workspaces\Hook\EntityOperations::entityInsert
-   * @legacy-covers \Drupal\workspaces\Hook\EntityOperations::entityDelete
-   * @legacy-covers \Drupal\workspaces\Hook\EntityOperations::entityRevisionDelete
+   * @see \Drupal\workspaces\Hook\EntityOperations::entityPresave
+   * @see \Drupal\workspaces\Hook\EntityOperations::entityInsert
+   * @see \Drupal\workspaces\Hook\EntityOperations::entityDelete
+   * @see \Drupal\workspaces\Hook\EntityOperations::entityRevisionDelete
    */
   public function testWorkspaceAssociationDataIntegrity(): void {
     $this->initializeWorkspacesModule();
@@ -621,6 +624,51 @@ class WorkspaceIntegrationTest extends KernelTestBase {
     $result = $query->execute();
 
     $this->assertSame([3 => '2', 1 => '1'], $result);
+
+    // Repeat the checks for an entity type that has no data table. The
+    // workspace entity query re-adds the ID and revision ID columns as SQL
+    // expressions, and sorting on the ID key of such an entity type resolves it
+    // against the base table, which adds another column to the SELECT.
+    $this->switchToLive();
+    $storage = $this->entityTypeManager->getStorage('entity_test_revpub');
+    EntityTestRevPub::create(['name' => 'live - 1'])->save();
+    $entity = EntityTestRevPub::create(['name' => 'live - 2']);
+    $entity->save();
+
+    $this->switchToWorkspace('stage');
+    $entity->set('name', 'stage - 2');
+    $entity->save();
+
+    $query = $storage->getQuery()->accessCheck(FALSE);
+    $query->sort('id');
+    $query->pager(1);
+    $result = $query->execute();
+
+    $this->assertSame([1 => '1'], $result);
+
+    $query = $storage->getQuery()->accessCheck(FALSE);
+    $query->sort('id', 'DESC');
+    $query->pager(10);
+    $result = $query->execute();
+
+    $this->assertSame([3 => '2', 1 => '1'], $result);
+
+    // A workspace query is never a simple query, so the same sort without a
+    // pager goes through the grouped code path as well.
+    $query = $storage->getQuery()->accessCheck(FALSE);
+    $query->sort('id', 'DESC');
+    $result = $query->execute();
+
+    $this->assertSame([3 => '2', 1 => '1'], $result);
+
+    // Sorting on a field which is not an entity key is aggregated rather than
+    // selected, so it can not displace the key columns either.
+    $query = $storage->getQuery()->accessCheck(FALSE);
+    $query->sort('name', 'DESC');
+    $query->pager(10);
+    $result = $query->execute();
+
+    $this->assertSame([3 => '2', 1 => '1'], $result);
   }
 
   /**
@@ -812,7 +860,7 @@ class WorkspaceIntegrationTest extends KernelTestBase {
   /**
    * Tests execute in workspace context.
    *
-   * @legacy-covers \Drupal\workspaces\WorkspaceManager::executeInWorkspace
+   * @see \Drupal\workspaces\WorkspaceManager::executeInWorkspace
    */
   public function testExecuteInWorkspaceContext(): void {
     $this->initializeWorkspacesModule();
@@ -890,6 +938,35 @@ class WorkspaceIntegrationTest extends KernelTestBase {
     $this->switchToWorkspace('stage');
     $switch_events = [];
     $this->workspaceManager->executeOutsideWorkspace(function (): void {});
+    $this->assertSame([TRUE, TRUE], $switch_events);
+
+    // A callback that throws an exception should not change the active
+    // workspace, and the switch back should still be temporary.
+    $switch_events = [];
+    try {
+      $this->workspaceManager->executeOutsideWorkspace(function (): void {
+        throw new \RuntimeException('Failed outside the workspace.');
+      });
+      $this->fail('The exception thrown by the callback was not propagated.');
+    }
+    catch (\RuntimeException $e) {
+      $this->assertSame('Failed outside the workspace.', $e->getMessage());
+    }
+    $this->assertSame('stage', $this->workspaceManager->getActiveWorkspace()?->id());
+    $this->assertSame([TRUE, TRUE], $switch_events);
+
+    $this->workspaceManager->switchToLive();
+    $switch_events = [];
+    try {
+      $this->workspaceManager->executeInWorkspace('stage', function (): void {
+        throw new \RuntimeException('Failed in the workspace.');
+      });
+      $this->fail('The exception thrown by the callback was not propagated.');
+    }
+    catch (\RuntimeException $e) {
+      $this->assertSame('Failed in the workspace.', $e->getMessage());
+    }
+    $this->assertFalse($this->workspaceManager->hasActiveWorkspace());
     $this->assertSame([TRUE, TRUE], $switch_events);
   }
 
@@ -1216,6 +1293,28 @@ class WorkspaceIntegrationTest extends KernelTestBase {
     // Check that there are no more revisions to push after publishing.
     $this->workspaces['stage']->publish();
     $this->assertEmpty($workspace_publisher->getDifferringRevisionIdsOnTarget());
+  }
+
+  /**
+   * Tests the active workspace when there is no current request.
+   */
+  public function testActiveWorkspaceWithoutRequest(): void {
+    $this->initializeWorkspacesModule();
+
+    // Get a workspace manager that has not negotiated a workspace yet, and
+    // remove the current request, like code that runs before
+    // DrupalKernel::preHandle().
+    $this->container->set('workspaces.manager', NULL);
+    $workspace_manager = $this->container->get('workspaces.manager');
+    $request_stack = $this->container->get('request_stack');
+    $request = $request_stack->pop();
+
+    $this->assertFalse($workspace_manager->hasActiveWorkspace());
+
+    // The workspace is negotiated once a request is available.
+    $request_stack->push($request);
+    $this->container->get('session')->set('active_workspace_id', 'stage');
+    $this->assertSame('stage', $workspace_manager->getActiveWorkspace()?->id());
   }
 
   /**

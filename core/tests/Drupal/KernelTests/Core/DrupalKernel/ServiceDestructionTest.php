@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\KernelTests\Core\DrupalKernel;
 
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\HttpFoundation\Response;
@@ -14,6 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 #[Group('DrupalKernel')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class ServiceDestructionTest extends KernelTestBase {
 
   /**
@@ -62,7 +64,7 @@ class ServiceDestructionTest extends KernelTestBase {
   /**
    * Tests destructable services order.
    *
-   * @legacy-covers \Drupal\Core\DependencyInjection\Compiler\RegisterServicesForDestructionPass::process
+   * @see \Drupal\Core\DependencyInjection\Compiler\RegisterServicesForDestructionPass::process
    */
   public function testDestructableServicesOrder(): void {
     // Destructable services before the module is enabled.

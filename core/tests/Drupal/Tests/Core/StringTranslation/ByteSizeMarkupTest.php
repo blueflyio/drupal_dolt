@@ -23,7 +23,7 @@ class ByteSizeMarkupTest extends UnitTestCase {
   /**
    * Tests common format size.
    *
-   * @legacy-covers ::create
+   * @see ::create
    */
   #[DataProvider('providerTestCommonFormatSize')]
   public function testCommonFormatSize(string $expected, int|float $input): void {
@@ -73,12 +73,12 @@ class ByteSizeMarkupTest extends UnitTestCase {
   /**
    * Tests translatable markup object.
    *
-   * @legacy-covers ::create
+   * @see ::create
    */
   public function testTranslatableMarkupObject(): void {
     $result = ByteSizeMarkup::create(1, NULL, $this->getStringTranslationStub());
     $this->assertInstanceOf(PluralTranslatableMarkup::class, $result);
-    $this->assertEquals("1 byte\03@count bytes", $result->getUntranslatedString());
+    $this->assertEquals("@count byte\03@count bytes", $result->getUntranslatedString());
 
     $result = ByteSizeMarkup::create(1048576, 'fr', $this->getStringTranslationStub());
     $this->assertInstanceOf(TranslatableMarkup::class, $result);

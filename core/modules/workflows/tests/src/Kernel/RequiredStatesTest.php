@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\workflows\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\workflows\Entity\Workflow;
 use Drupal\workflows\Exception\RequiredStateMissingException;
 use Drupal\workflows\Plugin\WorkflowTypeBase;
@@ -18,6 +19,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversClass(WorkflowTypeBase::class)]
 #[Group('workflows')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class RequiredStatesTest extends KernelTestBase {
 
   /**
@@ -28,8 +30,8 @@ class RequiredStatesTest extends KernelTestBase {
   /**
    * Tests get required states.
    *
-   * @legacy-covers ::getRequiredStates
-   * @legacy-covers ::__construct
+   * @see ::getRequiredStates
+   * @see ::__construct
    */
   public function testGetRequiredStates(): void {
     $workflow = Workflow::create([
@@ -50,7 +52,7 @@ class RequiredStatesTest extends KernelTestBase {
   /**
    * Tests delete required state API.
    *
-   * @legacy-covers \Drupal\workflows\Entity\Workflow::preSave
+   * @see \Drupal\workflows\Entity\Workflow::preSave
    */
   public function testDeleteRequiredStateAPI(): void {
     $workflow = Workflow::create([
@@ -69,7 +71,7 @@ class RequiredStatesTest extends KernelTestBase {
   /**
    * Tests no states required state API.
    *
-   * @legacy-covers \Drupal\workflows\Entity\Workflow::preSave
+   * @see \Drupal\workflows\Entity\Workflow::preSave
    */
   public function testNoStatesRequiredStateAPI(): void {
     $workflow = Workflow::create([

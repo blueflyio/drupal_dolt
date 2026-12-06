@@ -21,6 +21,7 @@ use Drupal\media\Entity\Media;
 use Drupal\media\Entity\MediaType;
 use Drupal\menu_link_content\Entity\MenuLinkContent;
 use Drupal\Tests\Traits\Core\PathAliasTestTrait;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -32,6 +33,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[Group('filter')]
 #[CoversClass(EntityLinks::class)]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class EntityLinksTest extends KernelTestBase {
 
   use PathAliasTestTrait;
@@ -125,7 +127,7 @@ class EntityLinksTest extends KernelTestBase {
   }
 
   /**
-   * @legacy-covers ::process
+   * @see ::process
    */
   public function test(): void {
     $expected_aliases = [
@@ -193,8 +195,8 @@ class EntityLinksTest extends KernelTestBase {
   }
 
   /**
-   * @legacy-covers ::getUrl
-   * @legacy-covers \Drupal\file\Entity\FileLinkTarget
+   * @see ::getUrl
+   * @see \Drupal\file\Entity\FileLinkTarget
    */
   public function testFileEntity(): void {
     $file = File::create([
@@ -218,8 +220,8 @@ class EntityLinksTest extends KernelTestBase {
   }
 
   /**
-   * @legacy-covers ::getUrl
-   * @legacy-covers \Drupal\media\Entity\MediaLinkTarget
+   * @see ::getUrl
+   * @see \Drupal\media\Entity\MediaLinkTarget
    *
    * @param bool $standalone_url_setting
    *   Whether the standalone_url setting is off (Drupal's default) or on.
@@ -302,8 +304,8 @@ class EntityLinksTest extends KernelTestBase {
   }
 
   /**
-   * @legacy-covers ::getUrl
-   * @legacy-covers \Drupal\menu_link_content\Entity\MenuLinkContentLinkTarget
+   * @see ::getUrl
+   * @see \Drupal\menu_link_content\Entity\MenuLinkContentLinkTarget
    */
   public function testMenuLinkContentEntity(): void {
     $link = 'https://nl.wikipedia.org/wiki/Llama';

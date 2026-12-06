@@ -12,6 +12,7 @@ use Drupal\field\Entity\FieldConfig;
 use Drupal\filter\Entity\FilterFormat;
 use Drupal\KernelTests\KernelTestBase;
 // cspell:ignore childkey
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -24,6 +25,7 @@ use PHPUnit\Framework\Attributes\TestWith;
 #[CoversClass(Mapping::class)]
 #[Group('Config')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class MappingTest extends KernelTestBase {
 
   /**
@@ -234,7 +236,7 @@ class MappingTest extends KernelTestBase {
         'langcode',
         // Keys defined locally, in `type:
         // config_schema_deprecated_test.settings`.
-        // @see core/modules/config/tests/config_schema_deprecated_test/config/schema/config_schema_deprecated_test.schema.yml
+        // @see core/modules/config/tests/modules/config_schema_deprecated_test/config/schema/config_schema_deprecated_test.schema.yml
         'complex_structure_deprecated',
       ],
       ['_core', 'langcode', 'complex_structure_deprecated'],
@@ -246,7 +248,7 @@ class MappingTest extends KernelTestBase {
       [
         // Keys defined locally, in `type:
         // config_schema_deprecated_test.settings`.
-        // @see core/modules/config/tests/config_schema_deprecated_test/config/schema/config_schema_deprecated_test.schema.yml
+        // @see core/modules/config/tests/modules/config_schema_deprecated_test/config/schema/config_schema_deprecated_test.schema.yml
         'type',
         'products',
       ],
@@ -446,7 +448,7 @@ class MappingTest extends KernelTestBase {
       ],
     ];
     // Same, but what if `type: condition.plugin.*` would have existed?
-    // @see core/modules/config/tests/config_schema_add_fallback_type_test/config/schema/config_schema_add_fallback_type_test.schema.yml
+    // @see core/modules/config/tests/modules/config_schema_add_fallback_type_test/config/schema/config_schema_add_fallback_type_test.schema.yml
     yield 'Dynamic type with [childkey]: block.block.positively_powered___alternate_reality_with_fallback_type___:visibility' => [
       'block.block.positively_powered___alternate_reality_with_fallback_type___',
       'visibility.I_CAN_CHOOSE_THIS',

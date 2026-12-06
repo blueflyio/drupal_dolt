@@ -7,6 +7,7 @@ namespace Drupal\KernelTests\Core\Site;
 use Drupal\Core\Site\Settings;
 use Drupal\Core\Site\SettingsEditor;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -15,12 +16,13 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('system')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment]
 class SettingsRewriteTest extends KernelTestBase {
 
   /**
    * Tests drupal rewrite settings.
    *
-   * @legacy-covers \Drupal\Core\Site\SettingsEditor::rewrite
+   * @see \Drupal\Core\Site\SettingsEditor::rewrite
    */
   public function testDrupalRewriteSettings(): void {
     include_once $this->root . '/core/includes/install.inc';

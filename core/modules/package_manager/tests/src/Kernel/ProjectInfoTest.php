@@ -6,6 +6,7 @@ namespace Drupal\Tests\package_manager\Kernel;
 
 use Drupal\Core\Logger\RfcLogLevel;
 use Drupal\package_manager\ProjectInfo;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\update\UpdateManagerInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -20,6 +21,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversClass(ProjectInfo::class)]
 #[Group('auto_updates')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class ProjectInfoTest extends PackageManagerKernelTestBase {
 
   /**
@@ -48,7 +50,7 @@ class ProjectInfoTest extends PackageManagerKernelTestBase {
       ];
       // @todo Replace with use of the trait from the Update Status module in https://drupal.org/i/3348234.
       $this->config('update_test.settings')
-        ->set("system_info.$project", $extension_info_update)
+        ->set("extension_info.$project", $extension_info_update)
         ->save();
       // The Update Status module will always request Drupal core's update XML.
       $metadata_fixtures['drupal'] = $fixtures_directory . 'drupal.9.8.2.xml';
@@ -188,7 +190,7 @@ class ProjectInfoTest extends PackageManagerKernelTestBase {
   /**
    * Tests a project with a status other than "published".
    *
-   * @legacy-covers ::getInstallableReleases
+   * @see ::getInstallableReleases
    */
   public function testNotPublishedProject(): void {
     $this->setReleaseMetadata(['drupal' => __DIR__ . '/../../fixtures/release-history/drupal.9.8.2_unknown_status.xml']);
@@ -247,7 +249,7 @@ class ProjectInfoTest extends PackageManagerKernelTestBase {
    *   Whether the installed version of the project is expected to be found
    *   safe.
    *
-   * @legacy-covers ::isInstalledVersionSafe
+   * @see ::isInstalledVersionSafe
    */
   #[DataProvider('providerInstalledVersionSafe')]
   public function testInstalledVersionSafe(string $installed_version, string $release_xml, bool $expected_to_be_safe): void {

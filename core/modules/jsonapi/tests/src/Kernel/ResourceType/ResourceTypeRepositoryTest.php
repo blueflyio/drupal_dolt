@@ -9,6 +9,7 @@ use Drupal\jsonapi\ResourceType\ResourceType;
 use Drupal\jsonapi\ResourceType\ResourceTypeRepository;
 use Drupal\node\Entity\NodeType;
 use Drupal\Tests\jsonapi\Kernel\JsonapiKernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -22,6 +23,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversClass(ResourceTypeRepository::class)]
 #[Group('jsonapi')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class ResourceTypeRepositoryTest extends JsonapiKernelTestBase {
 
   /**
@@ -130,7 +132,7 @@ class ResourceTypeRepositoryTest extends JsonapiKernelTestBase {
   /**
    * Ensures that a naming conflict in mapping causes an exception to be thrown.
    *
-   * @legacy-covers ::getFields
+   * @see ::getFields
    */
   #[DataProvider('getFieldsProvider')]
   public function testMappingNameConflictCheck(array $field_name_list): void {

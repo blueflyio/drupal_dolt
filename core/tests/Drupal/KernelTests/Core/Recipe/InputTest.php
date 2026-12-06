@@ -17,6 +17,7 @@ use Drupal\Core\TypedData\TypedDataInterface;
 use Drupal\FunctionalTests\Core\Recipe\RecipeTestTrait;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\node\Entity\NodeType;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -32,6 +33,7 @@ use Symfony\Component\Validator\Exception\ValidationFailedException;
 #[Group('Recipe')]
 #[CoversClass(InputConfigurator::class)]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class InputTest extends KernelTestBase {
 
   use RecipeTestTrait;
@@ -90,7 +92,7 @@ class InputTest extends KernelTestBase {
     $collector = $this->createMock(InputCollectorInterface::class);
     $collector->expects($this->atLeastOnce())
       ->method('collectValue')
-      ->willReturnCallback(function (string $name) {
+      ->willReturnCallback(function (string $name): string {
         return match ($name) {
           'create_node_type.node_type' => 'test',
           'input_test.owner' => 'hack',
@@ -112,7 +114,7 @@ class InputTest extends KernelTestBase {
   /**
    * Tests prompt arguments are forwarded.
    *
-   * @legacy-covers \Drupal\Core\Recipe\ConsoleInputCollector::collectValue
+   * @see \Drupal\Core\Recipe\ConsoleInputCollector::collectValue
    */
   public function testPromptArgumentsAreForwarded(): void {
     $io = $this->createMock(StyleInterface::class);
@@ -149,7 +151,7 @@ YAML
   /**
    * Tests missing arguments throws exception.
    *
-   * @legacy-covers \Drupal\Core\Recipe\ConsoleInputCollector::collectValue
+   * @see \Drupal\Core\Recipe\ConsoleInputCollector::collectValue
    */
   public function testMissingArgumentsThrowsException(): void {
     $recipe = $this->createRecipe(<<<YAML
@@ -178,7 +180,7 @@ YAML
   /**
    * Tests getting the fallback default value from non-existing configuration.
    *
-   * @legacy-covers \Drupal\Core\Recipe\InputConfigurator::getDefaultValue
+   * @see \Drupal\Core\Recipe\InputConfigurator::getDefaultValue
    */
   public function testDefaultValueFromNonExistentConfigWithFallback(): void {
     $recipe_data = [
@@ -396,7 +398,7 @@ YAML
   /**
    * Tests getting a fallback value for an undefined environment variable.
    *
-   * @legacy-covers \Drupal\Core\Recipe\InputConfigurator::getDefaultValue
+   * @see \Drupal\Core\Recipe\InputConfigurator::getDefaultValue
    */
   public function testFallbackValueForUndefinedEnvironmentVariable(): void {
     $recipe_data = [

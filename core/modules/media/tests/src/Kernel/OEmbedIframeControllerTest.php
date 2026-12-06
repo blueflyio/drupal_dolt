@@ -11,6 +11,7 @@ use Drupal\media\OEmbed\Resource;
 use Drupal\media\OEmbed\ResourceException;
 use Drupal\media\OEmbed\ResourceFetcherInterface;
 use Drupal\media\OEmbed\UrlResolverInterface;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\TestTools\Random;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -25,6 +26,7 @@ use Symfony\Component\HttpFoundation\Request;
 #[CoversClass(OEmbedIframeController::class)]
 #[Group('media')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class OEmbedIframeControllerTest extends MediaKernelTestBase {
 
   /**
@@ -55,7 +57,7 @@ class OEmbedIframeControllerTest extends MediaKernelTestBase {
    * @param string $hash
    *   The 'hash' query string parameter.
    *
-   * @legacy-covers ::render
+   * @see ::render
    */
   #[DataProvider('providerBadHashParameter')]
   public function testBadHashParameter(string $hash): void {
@@ -80,7 +82,7 @@ class OEmbedIframeControllerTest extends MediaKernelTestBase {
    *
    * @see media_test_oembed_preprocess_media_oembed_iframe()
    *
-   * @legacy-covers ::render
+   * @see ::render
    */
   public function testResourcePassedToPreprocess(): void {
     $hash = $this->container->get('media.oembed.iframe_url_helper')
@@ -121,9 +123,6 @@ class OEmbedIframeControllerTest extends MediaKernelTestBase {
 
   /**
    * Tests that the response max age is set to the same value as that of the resource.
-   *
-   * @return void
-   *   No return value.
    */
   public function testResponseCacheMaxAge(): void {
     $hash = $this->container->get('media.oembed.iframe_url_helper')
@@ -162,9 +161,6 @@ class OEmbedIframeControllerTest extends MediaKernelTestBase {
 
   /**
    * Tests that the response max age is set to 0 when a ResourceException is raised while fetching the resource.
-   *
-   * @return void
-   *   No return value.
    */
   public function testResponseCacheMaxAgeUponResourceException(): void {
     $hash = $this->container->get('media.oembed.iframe_url_helper')
@@ -193,9 +189,6 @@ class OEmbedIframeControllerTest extends MediaKernelTestBase {
 
   /**
    * Tests that the response max age is 5 years when the max age returned by the provider is greater than 5 years.
-   *
-   * @return void
-   *   No return value.
    */
   public function testResponseCacheMaxAgeGreaterThanFiveYears(): void {
     $hash = $this->container->get('media.oembed.iframe_url_helper')

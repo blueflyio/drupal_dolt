@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\update\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\update\UpdateManagerInterface;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
@@ -20,6 +21,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('update')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class UpdateCalculateProjectDataTest extends KernelTestBase {
 
   /**
@@ -54,11 +56,11 @@ class UpdateCalculateProjectDataTest extends KernelTestBase {
    * @param string $version
    *   The core version.
    *
-   * @see update_test_system_info_alter()
+   * @see \Drupal\update_test\Hook\UpdateTestHooks::extensionInfoAlter()
    */
   protected function setCoreVersion(string $version): void {
     $this->config('update_test.settings')
-      ->set('system_info.#all.version', $version)
+      ->set('extension_info.#all.version', $version)
       ->save();
   }
 

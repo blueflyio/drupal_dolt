@@ -2,6 +2,7 @@
 
 namespace Drupal\views_ui;
 
+use Drupal\Component\Serialization\Json;
 use Drupal\Component\Utility\Html;
 use Drupal\Component\Render\FormattableMarkup;
 use Drupal\Core\Ajax\AjaxResponse;
@@ -46,27 +47,6 @@ class ViewEditForm extends ViewFormBase {
   protected $requestStack;
 
   /**
-   * The date formatter service.
-   *
-   * @var \Drupal\Core\Datetime\DateFormatterInterface
-   */
-  protected $dateFormatter;
-
-  /**
-   * The element info manager.
-   *
-   * @var \Drupal\Core\Render\ElementInfoManagerInterface
-   */
-  protected $elementInfo;
-
-  /**
-   * The theme manager.
-   *
-   * @var \Drupal\Core\Theme\ThemeManagerInterface
-   */
-  protected $themeManager;
-
-  /**
    * The module handler service.
    *
    * @var \Drupal\Core\Extension\ModuleHandlerInterface
@@ -80,21 +60,25 @@ class ViewEditForm extends ViewFormBase {
    *   The factory for the temp store object.
    * @param \Symfony\Component\HttpFoundation\RequestStack $requestStack
    *   The request stack object.
-   * @param \Drupal\Core\Datetime\DateFormatterInterface $date_formatter
+   * @param \Drupal\Core\Datetime\DateFormatterInterface $dateFormatter
    *   The date Formatter service.
-   * @param \Drupal\Core\Render\ElementInfoManagerInterface $element_info
+   * @param \Drupal\Core\Render\ElementInfoManagerInterface $elementInfo
    *   The element info manager.
-   * @param \Drupal\Core\Theme\ThemeManagerInterface $theme_manager
+   * @param \Drupal\Core\Theme\ThemeManagerInterface $themeManager
    *   The theme manager.
    * @param \Drupal\Core\Extension\ModuleHandlerInterface $module_handler
    *   The module handler service.
    */
-  public function __construct(SharedTempStoreFactory $temp_store_factory, RequestStack $requestStack, DateFormatterInterface $date_formatter, ElementInfoManagerInterface $element_info, ThemeManagerInterface $theme_manager, ModuleHandlerInterface $module_handler) {
+  public function __construct(
+    SharedTempStoreFactory $temp_store_factory,
+    RequestStack $requestStack,
+    protected DateFormatterInterface $dateFormatter,
+    protected ElementInfoManagerInterface $elementInfo,
+    protected ThemeManagerInterface $themeManager,
+    ModuleHandlerInterface $module_handler,
+  ) {
     $this->tempStore = $temp_store_factory->get('views');
     $this->requestStack = $requestStack;
-    $this->dateFormatter = $date_formatter;
-    $this->elementInfo = $element_info;
-    $this->themeManager = $theme_manager;
     $this->moduleHandler = $module_handler;
   }
 
@@ -803,11 +787,21 @@ class ViewEditForm extends ViewFormBase {
       ],
     ];
 
+    // Open the delete confirmation in a dialog, like other delete operations,
+    // so that cancelling keeps the user on the view.
+    $delete_link = [
+      'title' => $this->t('Delete view'),
+      'url' => $view->toUrl('delete-form'),
+      'attributes' => [
+        'class' => ['use-ajax'],
+        'data-dialog-type' => 'modal',
+        'data-dialog-options' => Json::encode([
+          'width' => 880,
+        ]),
+      ],
+    ];
     if ($view->access('delete')) {
-      $element['extra_actions']['#links']['delete'] = [
-        'title' => $this->t('Delete view'),
-        'url' => $view->toUrl('delete-form'),
-      ];
+      $element['extra_actions']['#links']['delete'] = $delete_link;
     }
 
     // Let other modules add additional links here.
@@ -822,10 +816,7 @@ class ViewEditForm extends ViewFormBase {
         ];
       }
       else {
-        $element['extra_actions']['#links']['delete'] = [
-          'title' => $this->t('Delete view'),
-          'url' => $view->toUrl('delete-form'),
-        ];
+        $element['extra_actions']['#links']['delete'] = $delete_link;
       }
     }
 

@@ -10,6 +10,7 @@ use Drupal\Core\Entity\EntityStorageException;
 use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\Entity\RevisionableContentEntityBase;
 use Drupal\entity_test_revlog\Entity\EntityTestMulWithRevisionLog;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\user\Entity\User;
 use Drupal\user\UserInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -25,6 +26,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversClass(RevisionableContentEntityBase::class)]
 #[Group('Entity')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class RevisionableContentEntityBaseTest extends EntityKernelTestBase {
 
   /**
@@ -102,7 +104,7 @@ class RevisionableContentEntityBaseTest extends EntityKernelTestBase {
   /**
    * Tests the behavior of the "revision_default" flag.
    *
-   * @legacy-covers \Drupal\Core\Entity\ContentEntityBase::wasDefaultRevision
+   * @see \Drupal\Core\Entity\ContentEntityBase::wasDefaultRevision
    */
   public function testWasDefaultRevision(): void {
     $entity_type_id = 'entity_test_mul_revlog';

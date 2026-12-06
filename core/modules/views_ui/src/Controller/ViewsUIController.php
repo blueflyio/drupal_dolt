@@ -5,6 +5,7 @@ namespace Drupal\views_ui\Controller;
 use Drupal\Component\Utility\Tags;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Link;
+use Drupal\Core\Routing\Attribute\Route;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\Url;
 use Drupal\views\ViewExecutable;
@@ -17,7 +18,6 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Drupal\Core\Ajax\AjaxResponse;
 use Drupal\Core\Ajax\ReplaceCommand;
 use Drupal\Component\Utility\Html;
-use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * Returns responses for Views UI routes.
@@ -25,20 +25,14 @@ use Symfony\Component\Routing\Attribute\Route;
 class ViewsUIController extends ControllerBase {
 
   /**
-   * Stores the Views data cache object.
-   *
-   * @var \Drupal\views\ViewsData
-   */
-  protected $viewsData;
-
-  /**
    * Constructs a new \Drupal\views_ui\Controller\ViewsUIController object.
    *
-   * @param \Drupal\views\ViewsData $views_data
+   * @param \Drupal\views\ViewsData $viewsData
    *   The Views data cache object.
    */
-  public function __construct(ViewsData $views_data) {
-    $this->viewsData = $views_data;
+  public function __construct(
+    protected ViewsData $viewsData,
+  ) {
   }
 
   /**
@@ -50,8 +44,8 @@ class ViewsUIController extends ControllerBase {
   #[Route(
     path: '/admin/reports/fields/views-fields',
     name: 'views_ui.reports_fields',
+    title: new TranslatableMarkup('Used in views'),
     requirements: ['_permission' => 'administer views'],
-    defaults: ['_title' => new TranslatableMarkup('Used in views')],
   )]
   public function reportFields() {
     $views = $this->entityTypeManager()->getStorage('view')->loadMultiple();
@@ -117,8 +111,8 @@ class ViewsUIController extends ControllerBase {
   #[Route(
     path: '/admin/reports/views-plugins',
     name: 'views_ui.reports_plugins',
+    title: new TranslatableMarkup('Views plugins'),
     requirements: ['_permission' => 'administer views'],
-    defaults: ['_title' => new TranslatableMarkup('Views plugins')],
   )]
   public function reportPlugins() {
     $rows = Views::pluginList();

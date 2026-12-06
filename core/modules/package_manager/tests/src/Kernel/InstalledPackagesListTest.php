@@ -9,6 +9,7 @@ use Drupal\fixture_manipulator\ActiveFixtureManipulator;
 use Drupal\package_manager\InstalledPackage;
 use Drupal\package_manager\InstalledPackagesList;
 use Drupal\package_manager\PathLocator;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -19,13 +20,14 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversClass(InstalledPackagesList::class)]
 #[Group('package_manager')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class InstalledPackagesListTest extends PackageManagerKernelTestBase {
 
   /**
    * Tests package by drupal project name.
    *
-   * @legacy-covers \Drupal\package_manager\InstalledPackage::getProjectName
-   * @legacy-covers ::getPackageByDrupalProjectName
+   * @see \Drupal\package_manager\InstalledPackage::getProjectName
+   * @see ::getPackageByDrupalProjectName
    */
   public function testPackageByDrupalProjectName(): void {
     // In getPackageByDrupalProjectName(), we don't expect that projects will be

@@ -2,6 +2,8 @@
 
 namespace Drupal\views\Plugin\views\argument_validator;
 
+use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\Core\Cache\RefinableCacheableDependencyInterface;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Entity\EntityTypeBundleInfoInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
@@ -21,25 +23,16 @@ use Drupal\views\Plugin\views\argument\ArgumentPluginBase;
 class Entity extends ArgumentValidatorPluginBase {
 
   /**
-   * The entity type manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
-   */
-  protected $entityTypeManager;
-
-  /**
-   * The entity bundle info.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeBundleInfoInterface
-   */
-  protected $entityTypeBundleInfo;
-
-  /**
    * If this validator can handle multiple arguments.
    *
    * @var bool
    */
   protected $multipleCapable = TRUE;
+
+  /**
+   * Collects the cacheability of the validation result.
+   */
+  protected RefinableCacheableDependencyInterface $cacheability;
 
   /**
    * Constructs a \Drupal\views\Plugin\views\argument_validator\Entity object.
@@ -50,16 +43,20 @@ class Entity extends ArgumentValidatorPluginBase {
    *   The plugin ID for the plugin instance.
    * @param mixed $plugin_definition
    *   The plugin implementation definition.
-   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entity_type_manager
+   * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
    *   The entity type manager.
-   * @param \Drupal\Core\Entity\EntityTypeBundleInfoInterface $entity_type_bundle_info
+   * @param \Drupal\Core\Entity\EntityTypeBundleInfoInterface $entityTypeBundleInfo
    *   The entity type bundle info.
    */
-  public function __construct(array $configuration, $plugin_id, $plugin_definition, EntityTypeManagerInterface $entity_type_manager, EntityTypeBundleInfoInterface $entity_type_bundle_info) {
+  public function __construct(
+    array $configuration,
+    $plugin_id,
+    $plugin_definition,
+    protected EntityTypeManagerInterface $entityTypeManager,
+    protected EntityTypeBundleInfoInterface $entityTypeBundleInfo,
+  ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition);
-
-    $this->entityTypeManager = $entity_type_manager;
-    $this->entityTypeBundleInfo = $entity_type_bundle_info;
+    $this->cacheability = new CacheableMetadata();
   }
 
   /**
@@ -159,7 +156,8 @@ class Entity extends ArgumentValidatorPluginBase {
   /**
    * {@inheritdoc}
    */
-  public function validateArgument($argument) {
+  public function validateArgument($argument /* , RefinableCacheableDependencyInterface $cacheability = new CacheableMetadata() */) {
+    $this->cacheability = func_get_args()[1] ?? new CacheableMetadata();
     $entity_type = $this->definition['entity_type'];
 
     if ($this->multipleCapable && $this->options['multiple'] && isset($argument)) {
@@ -175,13 +173,16 @@ class Entity extends ArgumentValidatorPluginBase {
       return FALSE;
     }
 
-    $entities = $this->entityTypeManager->getStorage($entity_type)->loadMultiple($ids);
+    $storage = $this->entityTypeManager->getStorage($entity_type);
+    $entities = $storage->loadMultiple($ids);
     // Validate each id => entity. If any fails break out and return false.
     foreach ($ids as $id) {
       // There is no entity for this ID.
       if (!isset($entities[$id])) {
+        $this->cacheability->addCacheTags($storage->getEntityType()->getListCacheTags());
         return FALSE;
       }
+      $this->cacheability->addCacheableDependency($entities[$id]);
       if (!$this->validateEntity($entities[$id])) {
         return FALSE;
       }
@@ -201,8 +202,12 @@ class Entity extends ArgumentValidatorPluginBase {
    */
   protected function validateEntity(EntityInterface $entity) {
     // If access restricted by entity operation.
-    if ($this->options['access'] && !$entity->access($this->options['operation'])) {
-      return FALSE;
+    if ($this->options['access']) {
+      $access = $entity->access($this->options['operation'], NULL, TRUE);
+      $this->cacheability->addCacheableDependency($access);
+      if (!$access->isAllowed()) {
+        return FALSE;
+      }
     }
     // If restricted by bundle.
     $bundles = $this->options['bundles'];

@@ -7,6 +7,7 @@ namespace Drupal\Tests\user\Kernel;
 use Drupal\Core\Test\AssertMailTrait;
 use Drupal\KernelTests\Core\Entity\EntityKernelTestBase;
 use Drupal\language\Entity\ConfigurableLanguage;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\user\Hook\UserHooks;
 use Drupal\user\NotificationHandler;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -21,6 +22,7 @@ use Psr\Log\LoggerInterface;
 #[CoversClass(NotificationHandler::class)]
 #[Group('user')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class NotificationHandlerTest extends EntityKernelTestBase {
 
   use AssertMailTrait;
@@ -256,7 +258,7 @@ class NotificationHandlerTest extends EntityKernelTestBase {
     $config = $this->config('system.site');
     $config->set('langcode', 'en');
     // Use a name that could trigger HTML entity replacements.
-    // cspell:ignore L'Equipe de l'Agriculture
+    // cspell:ignore L'Equipe
     $config->set('name', "L'Equipe de l'Agriculture")->save();
 
     $hooks = \Drupal::service(UserHooks::class);

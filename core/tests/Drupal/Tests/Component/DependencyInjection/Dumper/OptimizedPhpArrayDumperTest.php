@@ -11,9 +11,11 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Prophecy\PhpUnit\ProphecyTrait;
+use Prophecy\Prophecy\ObjectProphecy;
 use Prophecy\Prophet;
 use Symfony\Component\DependencyInjection\Argument\IteratorArgument;
 use Symfony\Component\DependencyInjection\Argument\ServiceClosureArgument;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Exception\InvalidArgumentException;
@@ -35,44 +37,38 @@ class OptimizedPhpArrayDumperTest extends TestCase {
   /**
    * The container builder instance.
    *
-   * @var \Symfony\Component\DependencyInjection\ContainerBuilder
+   * @var ObjectProphecy<\Symfony\Component\DependencyInjection\ContainerBuilder>
    */
-  protected $containerBuilder;
+  protected ObjectProphecy $containerBuilder;
 
   /**
    * The definition for the container to build in tests.
-   *
-   * @var array
    */
-  protected $containerDefinition;
+  protected array $containerDefinition;
 
   /**
    * Whether the dumper uses the machine-optimized format or not.
-   *
-   * @var bool
    */
-  protected $machineFormat = TRUE;
+  protected bool $machineFormat = TRUE;
 
   /**
    * Stores the dumper class to use.
    *
-   * @var string
+   * @var class-string
    */
-  protected $dumperClass = '\Drupal\Component\DependencyInjection\Dumper\OptimizedPhpArrayDumper';
+  protected $dumperClass = OptimizedPhpArrayDumper::class;
 
   /**
    * The dumper instance.
-   *
-   * @var \Symfony\Component\DependencyInjection\Dumper\DumperInterface
    */
-  protected $dumper;
+  protected OptimizedPhpArrayDumper $dumper;
 
   /**
    * {@inheritdoc}
    */
   protected function setUp(): void {
     // Setup a mock container builder.
-    $this->containerBuilder = $this->prophesize('\Symfony\Component\DependencyInjection\ContainerBuilder');
+    $this->containerBuilder = $this->prophesize(ContainerBuilder::class);
     $this->containerBuilder->getAliases()->willReturn([]);
     $this->containerBuilder->getParameterBag()->willReturn(new ParameterBag());
     $this->containerBuilder->getDefinitions()->willReturn([]);
@@ -94,9 +90,9 @@ class OptimizedPhpArrayDumperTest extends TestCase {
   /**
    * Tests that an empty container works properly.
    *
-   * @legacy-covers ::dump
-   * @legacy-covers ::getArray
-   * @legacy-covers ::supportsMachineFormat
+   * @see ::dump
+   * @see ::getArray
+   * @see ::supportsMachineFormat
    */
   public function testDumpForEmptyContainer(): void {
     $serialized_definition = $this->dumper->dump();
@@ -138,11 +134,11 @@ class OptimizedPhpArrayDumperTest extends TestCase {
   /**
    * Tests that parameter processing works properly.
    *
-   * @legacy-covers ::getParameters
-   * @legacy-covers ::prepareParameters
-   * @legacy-covers ::escape
-   * @legacy-covers ::dumpValue
-   * @legacy-covers ::getReferenceCall
+   * @see ::getParameters
+   * @see ::prepareParameters
+   * @see ::escape
+   * @see ::dumpValue
+   * @see ::getReferenceCall
    */
   #[DataProvider('getParametersDataProvider')]
   public function testGetParameters(array $parameters, array $definition_parameters, bool $is_frozen): void {
@@ -194,17 +190,17 @@ class OptimizedPhpArrayDumperTest extends TestCase {
   /**
    * Tests that service processing works properly.
    *
-   * @legacy-covers ::getServiceDefinitions
-   * @legacy-covers ::getServiceDefinition
-   * @legacy-covers ::dumpMethodCalls
-   * @legacy-covers ::dumpCollection
-   * @legacy-covers ::dumpCallable
-   * @legacy-covers ::dumpValue
-   * @legacy-covers ::getPrivateServiceCall
-   * @legacy-covers ::getReferenceCall
-   * @legacy-covers ::getServiceCall
-   * @legacy-covers ::getServiceClosureCall
-   * @legacy-covers ::getParameterCall
+   * @see ::getServiceDefinitions
+   * @see ::getServiceDefinition
+   * @see ::dumpMethodCalls
+   * @see ::dumpCollection
+   * @see ::dumpCallable
+   * @see ::dumpValue
+   * @see ::getPrivateServiceCall
+   * @see ::getReferenceCall
+   * @see ::getServiceCall
+   * @see ::getServiceClosureCall
+   * @see ::getParameterCall
    */
   #[DataProvider('getDefinitionsDataProvider')]
   public function testGetServiceDefinitions($services, $definition_services): void {
@@ -496,7 +492,7 @@ class OptimizedPhpArrayDumperTest extends TestCase {
   /**
    * Tests that references to aliases work correctly.
    *
-   * @legacy-covers ::getReferenceCall
+   * @see ::getReferenceCall
    */
   #[DataProvider('publicPrivateDataProvider')]
   public function testGetServiceDefinitionWithReferenceToAlias(bool $public): void {
@@ -570,7 +566,7 @@ class OptimizedPhpArrayDumperTest extends TestCase {
   /**
    * Tests that the correct RuntimeException is thrown for expressions.
    *
-   * @legacy-covers ::dumpValue
+   * @see ::dumpValue
    */
   public function testGetServiceDefinitionForExpression(): void {
     $expression = new Expression('');
@@ -588,7 +584,7 @@ class OptimizedPhpArrayDumperTest extends TestCase {
   /**
    * Tests that the correct RuntimeException is thrown for dumping an object.
    *
-   * @legacy-covers ::dumpValue
+   * @see ::dumpValue
    */
   public function testGetServiceDefinitionForObject(): void {
     $service = new \stdClass();
@@ -606,7 +602,7 @@ class OptimizedPhpArrayDumperTest extends TestCase {
   /**
    * Tests that the correct RuntimeException is thrown for dumping a resource.
    *
-   * @legacy-covers ::dumpValue
+   * @see ::dumpValue
    */
   public function testGetServiceDefinitionForResource(): void {
     $resource = fopen('php://memory', 'r');

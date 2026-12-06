@@ -8,6 +8,7 @@ use Drupal\Component\Utility\Xss;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Datetime\DateFormatterInterface;
 use Drupal\Core\Flood\FloodInterface;
+use Drupal\Core\Routing\Attribute\Route;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\Url;
 use Drupal\user\AccountCancellation;
@@ -23,19 +24,11 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
-use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * Controller routines for user routes.
  */
 class UserController extends ControllerBase {
-
-  /**
-   * The date formatter service.
-   *
-   * @var \Drupal\Core\Datetime\DateFormatterInterface
-   */
-  protected $dateFormatter;
 
   /**
    * The user storage.
@@ -51,37 +44,20 @@ class UserController extends ControllerBase {
    */
   protected $userData;
 
-  /**
-   * A logger instance.
-   *
-   * @var \Psr\Log\LoggerInterface
-   */
-  protected $logger;
-
-  /**
-   * The flood service.
-   *
-   * @var \Drupal\Core\Flood\FloodInterface
-   */
-  protected $flood;
-
   public function __construct(
-    DateFormatterInterface $date_formatter,
+    protected DateFormatterInterface $dateFormatter,
     UserStorageInterface $user_storage,
     UserDataInterface $user_data,
-    LoggerInterface $logger,
-    FloodInterface $flood,
+    protected LoggerInterface $logger,
+    protected FloodInterface $flood,
     protected TimeInterface $time,
     protected OneTimeAuthentication $oneTimeAuthentication,
     protected LoginFinalizer $loginFinalizer,
     protected LogoutFinalizer $logoutFinalizer,
     protected AccountCancellation $accountCancellation,
   ) {
-    $this->dateFormatter = $date_formatter;
     $this->userStorage = $user_storage;
     $this->userData = $user_data;
-    $this->logger = $logger;
-    $this->flood = $flood;
   }
 
   /**
@@ -123,12 +99,12 @@ class UserController extends ControllerBase {
   #[Route(
     path: '/user/reset/{uid}/{timestamp}/{hash}',
     name: 'user.reset',
+    title: new TranslatableMarkup('Reset password'),
     requirements: ['_access' => 'TRUE'],
     options: [
       '_maintenance_access' => TRUE,
       'no_cache' => TRUE,
     ],
-    defaults: ['_title' => new TranslatableMarkup('Reset password')],
   )]
   public function resetPass(Request $request, $uid, $timestamp, $hash) {
     $account = $this->currentUser();
@@ -198,17 +174,18 @@ class UserController extends ControllerBase {
    *
    * @throws \Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException
    *   If the pass_reset_timeout or pass_reset_hash are not available in the
-   *   session. Or if $uid is for a blocked user or invalid user ID.
+   *   session. Or if $uid is for a blocked user or invalid user ID. Or if the
+   *   hash verification fails.
    */
   #[Route(
     path: '/user/reset/{uid}',
     name: 'user.reset.form',
+    title: new TranslatableMarkup('Reset password'),
     requirements: ['_user_is_logged_in' => 'FALSE'],
     options: [
       '_maintenance_access' => TRUE,
       'no_cache' => TRUE,
     ],
-    defaults: ['_title' => new TranslatableMarkup('Reset password')],
   )]
   public function getResetPassForm(Request $request, $uid) {
     $session = $request->getSession();
@@ -233,6 +210,13 @@ class UserController extends ControllerBase {
 
     // Time out, in seconds, until login URL expires.
     $timeout = $this->config('user.settings')->get('password_reset_timeout');
+
+    // Use the HMAC to verify the user account retrieved from storage. If
+    // verification fails, deny access to prevent any information from being
+    // leaked through the user password reset form.
+    if (!$this->oneTimeAuthentication->verifyHmac($user, $timestamp, $hash, $timeout)) {
+      throw new AccessDeniedHttpException();
+    }
 
     $expiration_date = $user->getLastLoginTime() ? $this->dateFormatter->format($timestamp + $timeout) : NULL;
     return $this->formBuilder()->getForm(UserPasswordResetForm::class, $user, $expiration_date, $timestamp, $hash);
@@ -261,12 +245,12 @@ class UserController extends ControllerBase {
   #[Route(
     path: '/user/reset/{uid}/{timestamp}/{hash}/login',
     name: 'user.reset.login',
+    title: new TranslatableMarkup('Reset password'),
     requirements: ['_user_is_logged_in' => 'FALSE'],
     options: [
       '_maintenance_access' => TRUE,
       'no_cache' => TRUE,
     ],
-    defaults: ['_title' => new TranslatableMarkup('Reset password')],
   )]
   public function resetPassLogin($uid, $timestamp, $hash, Request $request) {
     /** @var \Drupal\user\UserInterface $user */
@@ -368,8 +352,8 @@ class UserController extends ControllerBase {
   #[Route(
     path: '/user',
     name: 'user.page',
+    title: new TranslatableMarkup('My account'),
     requirements: ['_user_is_logged_in' => 'TRUE'],
-    defaults: ['_title' => new TranslatableMarkup('My account')],
   )]
   public function userPage() {
     return $this->redirect('entity.user.canonical', ['user' => $this->currentUser()->id()]);
@@ -388,8 +372,8 @@ class UserController extends ControllerBase {
   #[Route(
     path: '/user/edit',
     name: 'user.edit',
+    title: new TranslatableMarkup('Edit account'),
     requirements: ['_user_is_logged_in' => 'TRUE'],
-    defaults: ['_title' => new TranslatableMarkup('Edit account')],
   )]
   #[Route(
     path: '/.well-known/change-password',
@@ -452,12 +436,12 @@ class UserController extends ControllerBase {
   #[Route(
     path: '/user/{user}/cancel/confirm/{timestamp}/{hashed_pass}',
     name: 'user.cancel_confirm',
+    title: new TranslatableMarkup('Confirm account cancellation'),
     requirements: [
       '_entity_access' => 'user.delete',
       'user' => '\d+',
     ],
     defaults: [
-      '_title' => new TranslatableMarkup('Confirm account cancellation'),
       'timestamp' => 0,
       'hashed_pass' => '',
     ],

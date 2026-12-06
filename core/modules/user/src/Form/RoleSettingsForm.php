@@ -4,11 +4,11 @@ namespace Drupal\user\Form;
 
 use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\Routing\Attribute\Route;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\user\RoleInterface;
 use Drupal\user\RoleStorageInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
-use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * Configure administrator role settings for this site.
@@ -16,30 +16,22 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route(
   path: '/admin/people/role-settings',
   name: 'user.role.settings',
+  title: new TranslatableMarkup('Role settings'),
   requirements: [
     '_permission' => 'administer permissions',
-  ],
-  defaults: [
-    '_title' => new TranslatableMarkup('Role settings'),
   ],
 )]
 class RoleSettingsForm extends FormBase {
 
   /**
-   * The role storage used when changing the admin role.
-   *
-   * @var \Drupal\user\RoleStorageInterface
-   */
-  protected $roleStorage;
-
-  /**
    * Constructs a \Drupal\user\Form\RoleSettingsForm object.
    *
-   * @param \Drupal\user\RoleStorageInterface $role_storage
+   * @param \Drupal\user\RoleStorageInterface $roleStorage
    *   The role storage.
    */
-  public function __construct(RoleStorageInterface $role_storage) {
-    $this->roleStorage = $role_storage;
+  public function __construct(
+    protected RoleStorageInterface $roleStorage,
+  ) {
   }
 
   /**

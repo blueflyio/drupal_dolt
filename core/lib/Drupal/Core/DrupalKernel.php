@@ -128,13 +128,6 @@ class DrupalKernel implements DrupalKernelInterface, TerminableInterface {
   protected $container;
 
   /**
-   * The environment, e.g. 'testing', 'install'.
-   *
-   * @var string
-   */
-  protected $environment;
-
-  /**
    * Whether the kernel has been booted.
    *
    * @var bool
@@ -180,27 +173,12 @@ class DrupalKernel implements DrupalKernelInterface, TerminableInterface {
    */
   protected array $themeExtensions = [];
 
-
-  /**
-   * The class loader object.
-   *
-   * @var \Composer\Autoload\ClassLoader
-   */
-  protected $classLoader;
-
   /**
    * Config storage object used for reading enabled modules configuration.
    *
    * @var \Drupal\Core\Config\StorageInterface
    */
   protected $configStorage;
-
-  /**
-   * Whether the container can be dumped.
-   *
-   * @var bool
-   */
-  protected $allowDumping;
 
   /**
    * Whether the container needs to be rebuilt the next time it is initialized.
@@ -316,20 +294,22 @@ class DrupalKernel implements DrupalKernelInterface, TerminableInterface {
    *
    * @param string $environment
    *   String indicating the environment, e.g. 'prod' or 'dev'.
-   * @param \Composer\Autoload\ClassLoader $class_loader
+   * @param \Composer\Autoload\ClassLoader $classLoader
    *   The class loader. Normally \Composer\Autoload\ClassLoader, as included by
    *   the front controller, but may also be decorated.
-   * @param bool $allow_dumping
+   * @param bool $allowDumping
    *   (optional) FALSE to stop the container from being written to or read
    *   from disk. Defaults to TRUE.
    * @param string $app_root
    *   (optional) The path to the application root as a string. If not supplied,
    *   the application root will be computed.
    */
-  public function __construct($environment, $class_loader, $allow_dumping = TRUE, $app_root = NULL) {
-    $this->environment = $environment;
-    $this->classLoader = $class_loader;
-    $this->allowDumping = $allow_dumping;
+  public function __construct(
+    protected $environment,
+    protected $classLoader,
+    protected $allowDumping = TRUE,
+    $app_root = NULL,
+  ) {
     if ($app_root === NULL) {
       $app_root = static::guessApplicationRoot();
     }
@@ -712,25 +692,29 @@ class DrupalKernel implements DrupalKernelInterface, TerminableInterface {
    */
   public function terminate(Request $request, Response $response): void {
     if ($this->booted && $this->getHttpKernel() instanceof TerminableInterface) {
-      // Only run terminate() when essential services have been set up properly
-      // by preHandle() before.
-      if ($this->prepared === TRUE) {
-        $this->getHttpKernel()->terminate($request, $response);
-      }
-      // For destructable services, always call the destruct method if they were
-      // initialized during the request. Destruction is not necessary if the
-      // service was not used.
-      foreach ($this->container->getParameter('kernel.destructable_services') as $id) {
-        if ($this->container->initialized($id)) {
-          $service = $this->container->get($id);
-          $service->destruct();
+      try {
+        // Only run terminate() when essential services have been set up
+        // properly by preHandle() before.
+        if ($this->prepared === TRUE) {
+          $this->getHttpKernel()->terminate($request, $response);
+        }
+        // For destructable services, always call the destruct method if they
+        // were initialized during the request. Destruction is not necessary if
+        // the service was not used.
+        foreach ($this->container->getParameter('kernel.destructable_services') as $id) {
+          if ($this->container->initialized($id)) {
+            $service = $this->container->get($id);
+            $service->destruct();
+          }
         }
       }
-
-      // Pop the request added in \Drupal\Core\DrupalKernel::preHandle() from
-      // request stack at the end of the execution cycle.
-      if ($this->prepared === TRUE) {
-        $this->container->get('request_stack')->pop();
+      finally {
+        // Release the request even if termination fails. Subsequent requests
+        // may bypass preHandle(), for example when served from the page cache.
+        if ($this->prepared === TRUE) {
+          $this->prepared = FALSE;
+          $this->container->get('request_stack')->pop();
+        }
       }
     }
   }
@@ -1139,17 +1123,15 @@ class DrupalKernel implements DrupalKernelInterface, TerminableInterface {
     // sites/default/default.settings.php contains more runtime settings.
     // The .htaccess file contains settings that cannot be changed at runtime.
 
-    if (PHP_SAPI !== 'cli') {
-      // Use session cookies, not transparent sessions that puts the session id
-      // in the query string.
-      ini_set('session.use_cookies', '1');
-      ini_set('session.use_strict_mode', '1');
-      // Don't send HTTP headers using PHP's session handler.
-      // Send an empty string to disable the cache limiter.
-      ini_set('session.cache_limiter', '');
-      // Use httponly session cookies.
-      ini_set('session.cookie_httponly', '1');
-    }
+    // Use session cookies, not transparent sessions that puts the session id
+    // in the query string.
+    ini_set('session.use_cookies', '1');
+    ini_set('session.use_strict_mode', '1');
+    // Don't send HTTP headers using PHP's session handler.
+    // Send an empty string to disable the cache limiter.
+    ini_set('session.cache_limiter', '');
+    // Use httponly session cookies.
+    ini_set('session.cookie_httponly', '1');
 
     // Set sane locale settings, to ensure consistent string, dates, times and
     // numbers handling.

@@ -41,12 +41,12 @@ class ConditionTest extends UnitTestCase {
   /**
    * Tests simple condition.
    *
-   * @legacy-covers ::compile
+   * @see ::compile
    */
   #[DataProvider('providerSimpleCondition')]
   public function testSimpleCondition(string $expected, string $field_name): void {
     $connection = $this->createStub(Connection::class);
-    $connection->method('escapeField')->willReturnCallback(function (string $field): string|array|null {
+    $connection->method('escapeField')->willReturnCallback(function (string $field): ?string {
       return preg_replace('/[^A-Za-z0-9_.]+/', '', $field);
     });
     $connection->method('mapConditionOperator')->willReturn(['operator' => '=']);
@@ -86,7 +86,7 @@ class ConditionTest extends UnitTestCase {
   #[DataProvider('dataProviderTestCompileWithKnownOperators')]
   public function testCompileWithKnownOperators($expected, $field, $value, $operator, $expected_arguments = NULL): void {
     $connection = $this->createStub(Connection::class);
-    $connection->method('escapeField')->willReturnCallback(function (string $field): string|array|null {
+    $connection->method('escapeField')->willReturnCallback(function (string $field): ?string {
       return preg_replace('/[^A-Za-z0-9_.]+/', '', $field);
     });
     $connection->method('mapConditionOperator')->willReturn(NULL);
@@ -129,6 +129,7 @@ class ConditionTest extends UnitTestCase {
     $data[] = ['name > :db_condition_placeholder_0', 'name', 'value', '>'];
     $data[] = ['name <= :db_condition_placeholder_0', 'name', 'value', '<='];
     $data[] = ['name < :db_condition_placeholder_0', 'name', 'value', '<'];
+    // @todo Fix the following in https://www.drupal.org/i/3641423
     // $data[] = ['GREATEST (1, 2, 3)', '', [1, 2, 3], 'GREATEST'];
     $data[] = [
       'name IN (:db_condition_placeholder_0, :db_condition_placeholder_1, :db_condition_placeholder_2)',
@@ -142,10 +143,12 @@ class ConditionTest extends UnitTestCase {
       ['1', '2', '3'],
       'NOT IN',
     ];
+    // @todo Fix the following in https://www.drupal.org/i/3641423
     // $data[] = ['INTERVAL (1, 2, 3)', '', [1, 2, 3], 'INTERVAL'];
     $data[] = ['name IS NULL', 'name', NULL, 'IS NULL'];
     $data[] = ['name IS NOT NULL', 'name', NULL, 'IS NOT NULL'];
     $data[] = ['name IS :db_condition_placeholder_0', 'name', 'TRUE', 'IS'];
+    // @todo Fix the following in https://www.drupal.org/i/3641423
     // $data[] = ['LEAST (1, 2, 3)', '', [1, 2, 3], 'LEAST'];
     $data[] = [
       "name LIKE :db_condition_placeholder_0 ESCAPE '\\\\'",
@@ -175,6 +178,7 @@ class ConditionTest extends UnitTestCase {
       'NOT BETWEEN',
       [':db_condition_placeholder_0' => 1, ':db_condition_placeholder_1' => 2],
     ];
+    // @todo Fix the following in https://www.drupal.org/i/3641423
     // $data[] = ['STRCMP (name, :db_condition_placeholder_0)', '', ['test-string'], 'STRCMP', [':db_condition_placeholder_0' => 'test-string']];
     // $data[] = ['EXISTS', '', NULL, 'EXISTS'];
     // $data[] = ['name NOT EXISTS', 'name', NULL, 'NOT EXISTS'];
@@ -185,11 +189,11 @@ class ConditionTest extends UnitTestCase {
   /**
    * Tests compile with an operator that appends a suffix to the field.
    *
-   * @legacy-covers ::compile
+   * @see ::compile
    */
   public function testCompileWithFieldSuffixOperator(): void {
     $connection = $this->createStub(Connection::class);
-    $connection->method('escapeField')->willReturnCallback(function (string $field): string|array|null {
+    $connection->method('escapeField')->willReturnCallback(function (string $field): ?string {
       return preg_replace('/[^A-Za-z0-9_.]+/', '', $field);
     });
     $connection->method('mapConditionOperator')->willReturn(['operator' => 'ILIKE', 'field_suffix' => '::text']);
@@ -218,7 +222,7 @@ class ConditionTest extends UnitTestCase {
   #[DataProvider('providerTestCompileWithSqlInjectionForOperator')]
   public function testCompileWithSqlInjectionForOperator($operator): void {
     $connection = $this->createStub(Connection::class);
-    $connection->method('escapeField')->willReturnCallback(function (string $field): string|array|null {
+    $connection->method('escapeField')->willReturnCallback(function (string $field): ?string {
       return preg_replace('/[^A-Za-z0-9_.]+/', '', $field);
     });
     $connection->method('mapConditionOperator')->willReturn(NULL);

@@ -7,6 +7,7 @@ namespace Drupal\KernelTests\Core\Routing;
 use Drupal\Component\Utility\Html;
 use Drupal\Core\Cache\CacheableJsonResponse;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\HttpFoundation\Request;
@@ -17,6 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 #[Group('Routing')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class ExceptionHandlingTest extends KernelTestBase {
 
   /**
@@ -122,6 +124,28 @@ class ExceptionHandlingTest extends KernelTestBase {
 
     $this->assertEquals(Response::HTTP_NOT_FOUND, $response->getStatusCode());
     $this->assertEquals('text/html; charset=utf-8', $response->headers->get('Content-type'));
+  }
+
+  /**
+   * Tests the router context is restored after showing an HTML error page.
+   */
+  public function testRouterContextRestoredAfterErrorPage(): void {
+    /** @var \Symfony\Component\HttpKernel\HttpKernelInterface $kernel */
+    $kernel = \Drupal::getContainer()->get('http_kernel');
+
+    $request = Request::create('/not-found', 'POST');
+    $request->setFormat('html', ['text/html']);
+    $this->assertSame(Response::HTTP_NOT_FOUND, $kernel->handle($request)->getStatusCode());
+
+    // The router must reuse the shared context, not the error page's clone.
+    $this->assertSame(
+      $this->container->get('router.request_context'),
+      $this->container->get('router.no_access_checks')->getContext(),
+    );
+
+    // POST-only routes should not fall back to GET.
+    $response = $kernel->handle(Request::create('/router_test/post-only', 'POST'));
+    $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
   }
 
   /**

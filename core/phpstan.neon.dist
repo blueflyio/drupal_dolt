@@ -8,7 +8,7 @@ parameters:
 
   tmpDir: phpstan-tmp
 
-  level: 1
+  level: 3
 
   checkFunctionArgumentTypes: true
   checkInternalClassCaseSensitivity: true
@@ -69,9 +69,6 @@ parameters:
     - "#^Class .* extends @internal class#"
     - identifier: missingType.iterableValue
 
-    # @todo Fix this in https://www.drupal.org/project/drupal/issues/3624168
-    - identifier: loadIncludes.fileNotLoadable
-
   disallowedFunctionCalls:
     -
        function: 'crc32()'
@@ -98,11 +95,10 @@ parameters:
 rules:
   # The rules below are Drupal custom ones.
   - Drupal\PHPStan\Rules\ComponentTestDoesNotExtendCoreTest
+  - Drupal\PHPStan\Rules\ExceptionMessageFormattableMarkup
   - Drupal\PHPStan\Rules\TestClassClassMetadata
   - Drupal\PHPStan\Rules\TestClassMethodMetadata
   # ----------------------------------------------------------
-  # The rule below can be removed when we increase level to 2.
-  - PHPStan\Rules\Classes\AccessPrivateConstantThroughStaticRule
   # The rules below can be removed when we increase level to 6.
   - PHPStan\Rules\Functions\MissingFunctionReturnTypehintRule
   - PHPStan\Rules\Methods\MissingMethodReturnTypehintRule

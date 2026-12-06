@@ -9,6 +9,7 @@ use Drupal\package_manager\Event\CollectPathsToExcludeEvent;
 use Drupal\package_manager\Exception\FailureMarkerExistsException;
 use Drupal\package_manager\FailureMarker;
 use Drupal\package_manager\PathLocator;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PhpTuf\ComposerStager\API\Path\Factory\PathFactoryInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -23,6 +24,7 @@ use PHPUnit\Framework\Attributes\TestWith;
 #[CoversClass(FailureMarker::class)]
 #[Group('package_manager')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class FailureMarkerTest extends PackageManagerKernelTestBase {
 
   use StringTranslationTrait;
@@ -67,7 +69,7 @@ REGEXP
   /**
    * Tests that an exception is thrown if the marker file contains invalid YAML.
    *
-   * @legacy-covers ::assertNotExists
+   * @see ::assertNotExists
    */
   public function testExceptionForInvalidYaml(): void {
     $failure_marker = $this->container->get(FailureMarker::class);
@@ -94,8 +96,8 @@ REGEXP
   /**
    * Tests marker file is excluded.
    *
-   * @legacy-covers ::getSubscribedEvents
-   * @legacy-covers ::excludeMarkerFile
+   * @see ::getSubscribedEvents
+   * @see ::excludeMarkerFile
    */
   public function testMarkerFileIsExcluded(): void {
     $event = new CollectPathsToExcludeEvent(

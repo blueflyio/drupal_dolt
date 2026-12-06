@@ -11,6 +11,7 @@ use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\Extension\Extension;
 use Drupal\Core\Field\BaseFieldDefinition;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -19,6 +20,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('field')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class FieldDefinitionIntegrityTest extends KernelTestBase {
 
   /**
@@ -99,10 +101,10 @@ class FieldDefinitionIntegrityTest extends KernelTestBase {
       $this->modulesWithSubdirectory('src' . DIRECTORY_SEPARATOR . 'Entity')
     );
 
-    /** @var \Drupal\Component\Plugin\Discovery\DiscoveryInterface $field_type_manager */
+    /** @var \Drupal\Component\Plugin\Discovery\DiscoveryInterface $field_formatter_manager */
     $field_formatter_manager = $this->container->get('plugin.manager.field.formatter');
 
-    /** @var \Drupal\Component\Plugin\Discovery\DiscoveryInterface $field_type_manager */
+    /** @var \Drupal\Component\Plugin\Discovery\DiscoveryInterface $field_widget_manager */
     $field_widget_manager = $this->container->get('plugin.manager.field.widget');
 
     /** @var \Drupal\Core\Entity\EntityFieldManagerInterface $entity_field_manager */

@@ -10,6 +10,7 @@ use Drupal\Core\Form\FormBuilderInterface;
 use Drupal\Core\Form\FormState;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\user\Traits\UserCreationTrait;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\workspaces\Entity\Workspace;
 use Drupal\workspaces_test\Form\ActiveWorkspaceTestForm;
 use PHPUnit\Framework\Attributes\Group;
@@ -21,6 +22,7 @@ use Symfony\Component\HttpFoundation\Request;
  */
 #[Group('workspaces')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class WorkspaceFormPersistenceTest extends KernelTestBase {
 
   use UserCreationTrait;
@@ -110,7 +112,8 @@ class WorkspaceFormPersistenceTest extends KernelTestBase {
         MainContentViewSubscriber::WRAPPER_FORMAT => 'drupal_ajax',
       ] + $form_1['test']['#attached']['drupalSettings']['ajax'][$form_1['test']['#id']]['submit'],
     );
-    \Drupal::service('http_kernel')->handle($request);
+    \Drupal::requestStack()->push($request);
+    \Drupal::service('http_kernel.basic')->handle($request);
 
     $form_state_1->setTriggeringElement($form_1['test']);
     \Drupal::service('form_ajax_response_builder')->buildResponse($request, $form_1, $form_state_1, []);

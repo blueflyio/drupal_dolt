@@ -9,6 +9,7 @@ use Drupal\Core\Access\AccessResultInterface;
 use Drupal\media\Entity\Media;
 use Drupal\media\MediaAccessControlHandler;
 use Drupal\Tests\user\Traits\UserCreationTrait;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -21,6 +22,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[Group('media')]
 #[Group('#slow')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class MediaAccessControlHandlerTest extends MediaKernelTestBase {
 
   use UserCreationTrait;
@@ -43,11 +45,11 @@ class MediaAccessControlHandlerTest extends MediaKernelTestBase {
    * @param bool $is_latest_revision
    *   If FALSE, the media is historic revision.
    *
-   * @legacy-covers ::checkAccess
+   * @see ::checkAccess
    */
   #[DataProvider('providerAccess')]
   public function testAccess(array $permissions, array $entity_values, string $operation, AccessResultInterface $expected_result, array $expected_cache_contexts, array $expected_cache_tags, bool $is_latest_revision): void {
-    /** @var \Drupal\Core\Entity\RevisionableStorageInterface $entityStorage $entity_storage */
+    /** @var \Drupal\Core\Entity\RevisionableStorageInterface $entity_storage */
     $entity_storage = $this->container->get('entity_type.manager')->getStorage('media');
 
     // Set a fixed ID so the type specific permissions match.

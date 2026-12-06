@@ -3,7 +3,6 @@
 namespace Drupal\Core\Routing;
 
 use Drupal\Core\Access\CheckProviderInterface;
-use Drupal\Core\DependencyInjection\DeprecatedServicePropertyTrait;
 use Drupal\Core\Lock\LockBackendInterface;
 use Drupal\Core\DestructableInterface;
 use Drupal\Component\EventDispatcher\Event;
@@ -14,28 +13,6 @@ use Symfony\Component\Routing\RouteCollection;
  * Managing class for rebuilding the router table.
  */
 class RouteBuilder implements RouteBuilderInterface, DestructableInterface {
-  use DeprecatedServicePropertyTrait;
-
-  /**
-   * The dumper to which we should send collected routes.
-   *
-   * @var \Drupal\Core\Routing\MatcherDumperInterface
-   */
-  protected $dumper;
-
-  /**
-   * The used lock backend instance.
-   *
-   * @var \Drupal\Core\Lock\LockBackendInterface
-   */
-  protected $lock;
-
-  /**
-   * The event dispatcher to notify of routes.
-   *
-   * @var \Symfony\Contracts\EventDispatcher\EventDispatcherInterface
-   */
-  protected $dispatcher;
 
   /**
    * The route collection during the rebuild.
@@ -59,30 +36,14 @@ class RouteBuilder implements RouteBuilderInterface, DestructableInterface {
   protected $rebuildNeeded = FALSE;
 
   /**
-   * The check provider.
-   *
-   * @var \Drupal\Core\Access\CheckProviderInterface
-   */
-  protected $checkProvider;
-
-  /**
-   * Deprecated service properties.
-   *
-   * @var string[]
-   */
-  protected array $deprecatedProperties = [
-    'controllerResolver' => 'controller_resolver',
-    'moduleHandler' => 'module_handler',
-  ];
-
-  /**
    * Constructs the RouteBuilder using the passed MatcherDumperInterface.
    */
-  public function __construct(MatcherDumperInterface $dumper, LockBackendInterface $lock, EventDispatcherInterface $dispatcher, CheckProviderInterface $check_provider) {
-    $this->dumper = $dumper;
-    $this->lock = $lock;
-    $this->dispatcher = $dispatcher;
-    $this->checkProvider = $check_provider;
+  public function __construct(
+    protected MatcherDumperInterface $dumper,
+    protected LockBackendInterface $lock,
+    protected EventDispatcherInterface $dispatcher,
+    protected CheckProviderInterface $checkProvider,
+  ) {
   }
 
   /**

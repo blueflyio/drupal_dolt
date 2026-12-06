@@ -8,6 +8,7 @@ use Drupal\Core\File\FileSystemInterface;
 use Drupal\Core\Image\ImageFactory;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\system\Plugin\ImageToolkit\GDToolkit;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -22,6 +23,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[Group('Image')]
 #[RequiresPhpExtension('gd')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class ToolkitGdTest extends KernelTestBase {
 
   /**
@@ -59,8 +61,8 @@ class ToolkitGdTest extends KernelTestBase {
   /**
    * Tests supported extensions.
    *
-   * @legacy-covers ::getSupportedExtensions
-   * @legacy-covers ::extensionToImageType
+   * @see ::getSupportedExtensions
+   * @see ::extensionToImageType
    */
   public function testSupportedExtensions(): void {
     // Test the list of supported extensions.

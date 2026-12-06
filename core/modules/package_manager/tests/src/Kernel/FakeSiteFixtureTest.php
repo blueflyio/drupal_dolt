@@ -7,6 +7,7 @@ namespace Drupal\Tests\package_manager\Kernel;
 use Drupal\fixture_manipulator\ActiveFixtureManipulator;
 use Drupal\package_manager\ComposerInspector;
 use Drupal\package_manager\PathLocator;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\Process\Process;
@@ -18,6 +19,7 @@ use Symfony\Component\Process\Process;
  */
 #[Group('package_manager')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class FakeSiteFixtureTest extends PackageManagerKernelTestBase {
 
   /**
@@ -67,7 +69,7 @@ class FakeSiteFixtureTest extends PackageManagerKernelTestBase {
   /**
    * Tests if `removePackage` can be called on all packages in the fixture.
    *
-   * @legacy-covers \Drupal\fixture_manipulator\FixtureManipulator::removePackage
+   * @see \Drupal\fixture_manipulator\FixtureManipulator::removePackage
    */
   public function testCallToRemovePackage(): void {
     /** @var \Drupal\package_manager\ComposerInspector $inspector */

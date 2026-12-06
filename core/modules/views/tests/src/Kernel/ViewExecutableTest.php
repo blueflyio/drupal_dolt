@@ -8,6 +8,7 @@ use Drupal\comment\Tests\CommentTestTrait;
 use Drupal\Component\Utility\Xss;
 use Drupal\Core\Database\Database;
 use Drupal\node\Entity\NodeType;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\user\Entity\User;
 use Drupal\views\DisplayPluginCollection;
 use Drupal\views\Entity\View;
@@ -34,6 +35,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 #[Group('views')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class ViewExecutableTest extends ViewsKernelTestBase {
 
   use CommentTestTrait;
@@ -532,6 +534,24 @@ class ViewExecutableTest extends ViewsKernelTestBase {
       ->getItemDefinition()
       ->getFieldDefinition();
     $this->assertEquals($nid_definition_before->getPropertyDefinitions(), $nid_definition_after->getPropertyDefinitions());
+  }
+
+  /**
+   * Tests that tampered serialized ViewExecutable data throws an exception.
+   */
+  public function testTamperedDeserializationT(): void {
+    $this->expectException(\RuntimeException::class);
+    $this->expectExceptionMessageIs('Deserialization of Drupal\views\ViewExecutable::$built is not allowed.');
+    unserialize('O:27:"Drupal\views\ViewExecutable":2:{s:5:"built";b:1;s:5:"pager";i:1;}');
+  }
+
+  /**
+   * Tests that tampered serializationData keys throw an exception.
+   */
+  public function testTamperedSerializationData(): void {
+    $this->expectException(\RuntimeException::class);
+    $this->expectExceptionMessageIs('Unexpected keys in Drupal\views\ViewExecutable::$serializationData.');
+    unserialize('O:27:"Drupal\views\ViewExecutable":1:{s:17:"serializationData";a:1:{s:9:"malicious";s:4:"test";}}');
   }
 
   /**

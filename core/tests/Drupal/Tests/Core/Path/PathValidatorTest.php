@@ -8,6 +8,7 @@ use Drupal\Core\ParamConverter\ParamNotConvertedException;
 use Drupal\Core\Path\PathValidator;
 use Drupal\Core\PathProcessor\InboundPathProcessorInterface;
 use Drupal\Core\Routing\AccessAwareRouterInterface;
+use Drupal\Core\Routing\RequestContext;
 use Drupal\Core\Routing\RouteObjectInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Tests\UnitTestCase;
@@ -154,8 +155,8 @@ class PathValidatorTest extends UnitTestCase {
   /**
    * Tests the isValid() method with a 'link to any page' permission.
    *
-   * @legacy-covers ::isValid
-   * @legacy-covers ::getPathAttributes
+   * @see ::isValid
+   * @see ::getPathAttributes
    */
   public function testIsValidWithLinkToAnyPageAccount(): void {
     $this->setUpMockAccessAwareRouter();
@@ -245,8 +246,8 @@ class PathValidatorTest extends UnitTestCase {
   /**
    * Tests the isValid() method with a user without access to the path.
    *
-   * @legacy-covers ::isValid
-   * @legacy-covers ::getPathAttributes
+   * @see ::isValid
+   * @see ::getPathAttributes
    */
   public function testIsValidWithAccessDenied(): void {
     $this->setUpMockAccessAwareRouter();
@@ -274,8 +275,8 @@ class PathValidatorTest extends UnitTestCase {
   /**
    * Tests is valid with resource not found.
    *
-   * @legacy-covers ::isValid
-   * @legacy-covers ::getPathAttributes
+   * @see ::isValid
+   * @see ::getPathAttributes
    */
   public function testIsValidWithResourceNotFound(): void {
     $this->setUpMockAccessAwareRouter();
@@ -303,8 +304,8 @@ class PathValidatorTest extends UnitTestCase {
   /**
    * Tests is valid with param not converted.
    *
-   * @legacy-covers ::isValid
-   * @legacy-covers ::getPathAttributes
+   * @see ::isValid
+   * @see ::getPathAttributes
    */
   public function testIsValidWithParamNotConverted(): void {
     $this->setUpMockAccessAwareRouter();
@@ -332,8 +333,8 @@ class PathValidatorTest extends UnitTestCase {
   /**
    * Tests is valid with method not allowed.
    *
-   * @legacy-covers ::isValid
-   * @legacy-covers ::getPathAttributes
+   * @see ::isValid
+   * @see ::getPathAttributes
    */
   public function testIsValidWithMethodNotAllowed(): void {
     $this->setUpMockAccessAwareRouter();
@@ -356,6 +357,52 @@ class PathValidatorTest extends UnitTestCase {
       ->willReturnArgument(0);
 
     $this->assertFalse($this->pathValidator->isValid('test-path'));
+  }
+
+  /**
+   * Tests that an uncaught exception does not prevent context restoration.
+   *
+   * @see ::getPathAttributes
+   */
+  public function testRouterContextRestoredOnUnhandledException(): void {
+    $router = $this->createMock(AccessAwareRouterInterface::class);
+    $account = $this->createMock(AccountInterface::class);
+    $path_processor = $this->createMock(InboundPathProcessorInterface::class);
+    $path_validator = new PathValidator($router, $this->accessUnawareRouter, $account, $path_processor);
+
+    $initial_context = new RequestContext();
+    $account->expects($this->once())
+      ->method('hasPermission')
+      ->with('link to any page')
+      ->willReturn(FALSE);
+    $router->expects($this->once())
+      ->method('getContext')
+      ->willReturn($initial_context);
+    // The first call sets the temporary context and the second call, made
+    // after the exception, must restore the initial context.
+    $set_context_calls = 0;
+    $router->expects($this->exactly(2))
+      ->method('setContext')
+      ->willReturnCallback(function (RequestContext $context) use ($initial_context, &$set_context_calls): void {
+        $set_context_calls++;
+        if ($set_context_calls === 2) {
+          $this->assertSame($initial_context, $context);
+        }
+        else {
+          $this->assertNotSame($initial_context, $context);
+        }
+      });
+    $router->expects($this->once())
+      ->method('match')
+      ->with('/test-path')
+      ->willThrowException(new \RuntimeException('Unhandled'));
+    $path_processor->expects($this->once())
+      ->method('processInbound')
+      ->willReturnArgument(0);
+
+    $this->expectException(\RuntimeException::class);
+    $this->expectExceptionMessage('Unhandled');
+    $path_validator->isValid('test-path');
   }
 
   /**
@@ -413,8 +460,8 @@ class PathValidatorTest extends UnitTestCase {
   /**
    * Tests the getUrlIfValid() method when there is access.
    *
-   * @legacy-covers ::getUrlIfValid
-   * @legacy-covers ::getPathAttributes
+   * @see ::getUrlIfValid
+   * @see ::getPathAttributes
    */
   public function testGetUrlIfValidWithAccess(): void {
     $this->setUpMockAccessAwareRouter();
@@ -518,8 +565,8 @@ class PathValidatorTest extends UnitTestCase {
   /**
    * Tests the getUrlIfValidWithoutAccessCheck() method.
    *
-   * @legacy-covers ::getUrlIfValidWithoutAccessCheck
-   * @legacy-covers ::getPathAttributes
+   * @see ::getUrlIfValidWithoutAccessCheck
+   * @see ::getPathAttributes
    */
   public function testGetUrlIfValidWithoutAccessCheck(): void {
     $this->setUpMockAccessAwareRouter();
@@ -553,8 +600,8 @@ class PathValidatorTest extends UnitTestCase {
   /**
    * Tests the getUrlIfValidWithoutAccessCheck() method with an invalid path.
    *
-   * @legacy-covers ::getUrlIfValidWithoutAccessCheck
-   * @legacy-covers ::getUrl
+   * @see ::getUrlIfValidWithoutAccessCheck
+   * @see ::getUrl
    */
   public function testGetUrlIfValidWithoutAccessCheckWithInvalidPath(): void {
     $this->setUpMockInboundPathProcessor();

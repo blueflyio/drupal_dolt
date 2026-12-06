@@ -18,6 +18,7 @@ use Drupal\Core\Extension\ThemeHandlerInterface;
 use Drupal\Core\Extension\ThemeInstallerInterface;
 use Drupal\Core\Extension\ThemeSettingsProvider;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\IgnoreDeprecations;
@@ -28,6 +29,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('Extension')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class ThemeInstallerTest extends KernelTestBase {
 
   /**
@@ -195,7 +197,7 @@ class ThemeInstallerTest extends KernelTestBase {
   /**
    * Tests trying to install a deprecated theme.
    *
-   * @legacy-covers \Drupal\Core\Extension\ThemeInstaller::install
+   * @see \Drupal\Core\Extension\ThemeInstaller::install
    */
   #[IgnoreDeprecations]
   public function testInstallDeprecated(): void {
@@ -413,11 +415,11 @@ class ThemeInstallerTest extends KernelTestBase {
   /**
    * Tests that theme info can be altered by a module.
    *
-   * @see module_test_system_info_alter()
+   * @see \Drupal\module_test\Hook\ModuleTestThemeHooks::extensionInfoAlter()
    */
   public function testThemeInfoAlter(): void {
     $name = 'stark';
-    $this->container->get('state')->set('module_test.hook_system_info_alter', TRUE);
+    $this->container->get('state')->set('module_test.hook_extension_info_alter', TRUE);
 
     $this->themeInstaller()->install([$name]);
 

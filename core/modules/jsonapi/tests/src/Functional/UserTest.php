@@ -236,7 +236,7 @@ class UserTest extends ResourceTestBase {
    */
   public function testPatchDxForSecuritySensitiveBaseFields(): void {
     // @todo Remove line below in favor of commented line in https://www.drupal.org/project/drupal/issues/2878463.
-    $url = Url::fromRoute(sprintf('jsonapi.user--user.individual'), ['entity' => $this->account->uuid()]);
+    $url = Url::fromRoute('jsonapi.user--user.individual', ['entity' => $this->account->uuid()]);
     /* $url = $this->account->toUrl('jsonapi'); */
 
     // Since this test must be performed by the user that is being modified,
@@ -356,7 +356,7 @@ class UserTest extends ResourceTestBase {
    */
   public function testPatchSecurityOtherUser(): void {
     // @todo Remove line below in favor of commented line in https://www.drupal.org/project/drupal/issues/2878463.
-    $url = Url::fromRoute(sprintf('jsonapi.user--user.individual'), ['entity' => $this->account->uuid()]);
+    $url = Url::fromRoute('jsonapi.user--user.individual', ['entity' => $this->account->uuid()]);
     /* $url = $this->account->toUrl('jsonapi'); */
 
     $original_normalization = $this->normalize($this->account, $url);
@@ -414,7 +414,7 @@ class UserTest extends ResourceTestBase {
 
     $collection_url = Url::fromRoute('jsonapi.user--user.collection', [], ['query' => ['sort' => 'drupal_internal__uid']]);
     // @todo Remove line below in favor of commented line in https://www.drupal.org/project/drupal/issues/2878463.
-    $user_a_url = Url::fromRoute(sprintf('jsonapi.user--user.individual'), ['entity' => $user_a->uuid()]);
+    $user_a_url = Url::fromRoute('jsonapi.user--user.individual', ['entity' => $user_a->uuid()]);
     /* $user_a_url = $user_a->toUrl('jsonapi'); */
     $request_options = [];
     $request_options[RequestOptions::HEADERS]['Accept'] = 'application/vnd.api+json';
@@ -549,6 +549,9 @@ class UserTest extends ResourceTestBase {
 
     $favorite_animal_test_url = Url::fromRoute('jsonapi.user--user.collection')->setOption('query', ['filter[field_favorite_animal]' => 'stegosaurus']);
 
+    $expected_cache_tags = ['http_response', 'node_list', 'user_list'];
+    $expected_cache_contexts = ['url.query_args', 'url.site', 'user'];
+
     // Test.
     $collection_url = Url::fromRoute('jsonapi.node--x.collection');
     $request_options = [];
@@ -556,13 +559,13 @@ class UserTest extends ResourceTestBase {
     $request_options = NestedArray::mergeDeep($request_options, $this->getAuthenticationRequestOptions());
     // ?filter[uid.id]=OWN_UUID requires no permissions: 1 result.
     $response = $this->request('GET', $collection_url->setOption('query', ['filter[uid.id]' => $this->account->uuid()]), $request_options);
-    $this->assertSession()->responseHeaderContains('X-Drupal-Cache-Contexts', 'user.permissions');
+    $this->assertResourceResponse(200, FALSE, $response, [...$expected_cache_tags, 'node:' . $node_auth_1->id()], $expected_cache_contexts, 'UNCACHEABLE (request policy)', TRUE);
     $doc = $this->getDocumentFromResponse($response);
     $this->assertCount(1, $doc['data']);
     $this->assertSame($node_auth_1->uuid(), $doc['data'][0]['id']);
     // ?filter[uid.id]=ANONYMOUS_UUID: 0 results.
     $response = $this->request('GET', $collection_url->setOption('query', ['filter[uid.id]' => User::load(0)->uuid()]), $request_options);
-    $this->assertSession()->responseHeaderContains('X-Drupal-Cache-Contexts', 'user.permissions');
+    $this->assertResourceResponse(200, FALSE, $response, $expected_cache_tags, $expected_cache_contexts, 'UNCACHEABLE (request policy)', TRUE);
     $doc = $this->getDocumentFromResponse($response);
     $this->assertCount(0, $doc['data']);
     // ?filter[uid.name]=A: 0 results.
@@ -578,18 +581,18 @@ class UserTest extends ResourceTestBase {
     $this->grantPermissionsToTestedRole(['access user profiles']);
     // ?filter[uid.id]=ANONYMOUS_UUID: 0 results.
     $response = $this->request('GET', $collection_url->setOption('query', ['filter[uid.id]' => User::load(0)->uuid()]), $request_options);
-    $this->assertSession()->responseHeaderContains('X-Drupal-Cache-Contexts', 'user.permissions');
+    $this->assertResourceResponse(200, FALSE, $response, $expected_cache_tags, $expected_cache_contexts, 'UNCACHEABLE (request policy)', TRUE);
     $doc = $this->getDocumentFromResponse($response);
     $this->assertCount(0, $doc['data']);
     // ?filter[uid.name]=A: 1 result since user A is active.
     $response = $this->request('GET', $collection_url->setOption('query', ['filter[uid.name]' => 'A']), $request_options);
-    $this->assertSession()->responseHeaderContains('X-Drupal-Cache-Contexts', 'user.permissions');
+    $this->assertResourceResponse(200, FALSE, $response, [...$expected_cache_tags, 'node:' . $node_a->id()], $expected_cache_contexts, 'UNCACHEABLE (request policy)', TRUE);
     $doc = $this->getDocumentFromResponse($response);
     $this->assertCount(1, $doc['data']);
     $this->assertSame($node_a->uuid(), $doc['data'][0]['id']);
     // ?filter[uid.name]=B: 0 results since user B is blocked.
     $response = $this->request('GET', $collection_url->setOption('query', ['filter[uid.name]' => 'B']), $request_options);
-    $this->assertSession()->responseHeaderContains('X-Drupal-Cache-Contexts', 'user.permissions');
+    $this->assertResourceResponse(200, FALSE, $response, $expected_cache_tags, $expected_cache_contexts, 'UNCACHEABLE (request policy)', TRUE);
     $doc = $this->getDocumentFromResponse($response);
     $this->assertCount(0, $doc['data']);
     // /jsonapi/user/user?filter[field_favorite_animal]: 0 results.
@@ -601,7 +604,9 @@ class UserTest extends ResourceTestBase {
     $this->grantPermissionsToTestedRole(['administer users']);
     // ?filter[uid.name]=B: 1 result.
     $response = $this->request('GET', $collection_url->setOption('query', ['filter[uid.name]' => 'B']), $request_options);
-    $this->assertSession()->responseHeaderContains('X-Drupal-Cache-Contexts', 'user.permissions');
+    $admin_cache_tags = ['http_response', 'node_list', 'node:' . $node_b->id()];
+    $admin_cache_contexts = ['url.query_args', 'url.site', 'user.permissions'];
+    $this->assertResourceResponse(200, FALSE, $response, $admin_cache_tags, $admin_cache_contexts, 'UNCACHEABLE (request policy)', TRUE);
     $doc = $this->getDocumentFromResponse($response);
     $this->assertCount(1, $doc['data']);
     $this->assertSame($node_b->uuid(), $doc['data'][0]['id']);

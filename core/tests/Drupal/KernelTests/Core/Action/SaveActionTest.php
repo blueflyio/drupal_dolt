@@ -8,6 +8,7 @@ use Drupal\Core\Action\Plugin\Action\Derivative\EntityChangedActionDeriver;
 use Drupal\entity_test\Entity\EntityTestMulChanged;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\system\Entity\Action;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -16,6 +17,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('Action')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment]
 class SaveActionTest extends KernelTestBase {
 
   /**
@@ -26,15 +28,15 @@ class SaveActionTest extends KernelTestBase {
   /**
    * {@inheritdoc}
    */
-  protected function setUp(): void {
-    parent::setUp();
+  protected function setUpEnvironment(): void {
+    parent::setUpEnvironment();
     $this->installEntitySchema('entity_test_mul_changed');
   }
 
   /**
    * Tests get derivative definitions.
    *
-   * @legacy-covers \Drupal\Core\Action\Plugin\Action\Derivative\EntityChangedActionDeriver::getDerivativeDefinitions
+   * @see \Drupal\Core\Action\Plugin\Action\Derivative\EntityChangedActionDeriver::getDerivativeDefinitions
    */
   public function testGetDerivativeDefinitions(): void {
     $deriver = new EntityChangedActionDeriver(\Drupal::entityTypeManager(), \Drupal::translation());
@@ -51,7 +53,7 @@ class SaveActionTest extends KernelTestBase {
   /**
    * Tests save action.
    *
-   * @legacy-covers \Drupal\Core\Action\Plugin\Action\SaveAction::execute
+   * @see \Drupal\Core\Action\Plugin\Action\SaveAction::execute
    */
   public function testSaveAction(): void {
     $entity = EntityTestMulChanged::create(['name' => 'test']);

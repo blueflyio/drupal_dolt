@@ -8,6 +8,7 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\rest\Entity\ConfigDependencies;
 use Drupal\rest\Entity\RestResourceConfig;
 use Drupal\rest\RestResourceConfigInterface;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -19,6 +20,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversClass(ConfigDependencies::class)]
 #[Group('rest')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment]
 class ConfigDependenciesTest extends KernelTestBase {
 
   /**
@@ -44,9 +46,9 @@ class ConfigDependenciesTest extends KernelTestBase {
   /**
    * Tests on dependency removal remove unrelated dependency.
    *
-   * @legacy-covers ::onDependencyRemoval
-   * @legacy-covers ::onDependencyRemovalForMethodGranularity
-   * @legacy-covers ::onDependencyRemovalForResourceGranularity
+   * @see ::onDependencyRemoval
+   * @see ::onDependencyRemovalForMethodGranularity
+   * @see ::onDependencyRemovalForResourceGranularity
    */
   #[DataProvider('providerBasicDependencies')]
   public function testOnDependencyRemovalRemoveUnrelatedDependency(array $configuration): void {
@@ -98,8 +100,8 @@ class ConfigDependenciesTest extends KernelTestBase {
   /**
    * Tests on dependency removal remove auth.
    *
-   * @legacy-covers ::onDependencyRemoval
-   * @legacy-covers ::onDependencyRemovalForMethodGranularity
+   * @see ::onDependencyRemoval
+   * @see ::onDependencyRemovalForMethodGranularity
    */
   public function testOnDependencyRemovalRemoveAuth(): void {
     $config_dependencies = new ConfigDependencies(['json' => 'serialization'], ['basic_auth' => 'basic_auth']);
@@ -136,8 +138,8 @@ class ConfigDependenciesTest extends KernelTestBase {
   /**
    * Tests on dependency removal for resource granularity.
    *
-   * @legacy-covers ::onDependencyRemoval
-   * @legacy-covers ::onDependencyRemovalForResourceGranularity
+   * @see ::onDependencyRemoval
+   * @see ::onDependencyRemovalForResourceGranularity
    */
   #[DataProvider('providerOnDependencyRemovalForResourceGranularity')]
   public function testOnDependencyRemovalForResourceGranularity(array $configuration, string $module, bool|array $expected_configuration): void {

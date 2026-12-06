@@ -9,6 +9,7 @@ use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\file\Entity\File;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\user\Entity\User;
 use org\bovigo\vfs\vfsStream;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -20,6 +21,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('file')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class FileItemValidationTest extends KernelTestBase {
 
   /**
@@ -62,8 +64,8 @@ class FileItemValidationTest extends KernelTestBase {
   /**
    * Tests file validation constraint.
    *
-   * @legacy-covers \Drupal\file\Plugin\Validation\Constraint\FileValidationConstraint
-   * @legacy-covers \Drupal\file\Plugin\Validation\Constraint\FileValidationConstraintValidator
+   * @see \Drupal\file\Plugin\Validation\Constraint\FileValidationConstraint
+   * @see \Drupal\file\Plugin\Validation\Constraint\FileValidationConstraintValidator
    */
   #[DataProvider('getFileTypes')]
   public function testFileValidationConstraint(string $file_type): void {

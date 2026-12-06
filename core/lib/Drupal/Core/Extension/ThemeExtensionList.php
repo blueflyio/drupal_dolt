@@ -15,6 +15,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  *   internal implementations including constructor signature and protected
  *   properties / methods will not change over time. This will be reviewed after
  *   https://www.drupal.org/project/drupal/issues/2940481
+ *
+ * @extends \Drupal\Core\Extension\ExtensionList<\Drupal\Core\Extension\Theme>
  */
 class ThemeExtensionList extends ExtensionList {
 
@@ -57,13 +59,6 @@ class ThemeExtensionList extends ExtensionList {
   ];
 
   /**
-   * The config factory.
-   *
-   * @var \Drupal\Core\Config\ConfigFactoryInterface
-   */
-  protected $configFactory;
-
-  /**
    * The list of installed themes.
    *
    * @var string[]
@@ -78,13 +73,11 @@ class ThemeExtensionList extends ExtensionList {
     InfoParserInterface $info_parser,
     ModuleHandlerInterface $module_handler,
     StateInterface $state,
-    ConfigFactoryInterface $config_factory,
+    protected ConfigFactoryInterface $configFactory,
     #[Autowire(param: 'install_profile')]
     $install_profile,
   ) {
     parent::__construct($root, 'theme', $cache, $info_parser, $module_handler, $state, $install_profile);
-
-    $this->configFactory = $config_factory;
   }
 
   /**

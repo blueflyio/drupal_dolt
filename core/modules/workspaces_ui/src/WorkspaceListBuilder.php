@@ -28,45 +28,27 @@ class WorkspaceListBuilder extends EntityListBuilder {
   use AjaxHelperTrait;
 
   /**
-   * The workspace manager service.
-   *
-   * @var \Drupal\workspaces\WorkspaceManagerInterface
-   */
-  protected $workspaceManager;
-
-  /**
-   * The workspace repository service.
-   *
-   * @var \Drupal\workspaces\WorkspaceRepositoryInterface
-   */
-  protected $workspaceRepository;
-
-  /**
-   * The renderer service.
-   *
-   * @var \Drupal\Core\Render\RendererInterface
-   */
-  protected $renderer;
-
-  /**
    * Constructs a new EntityListBuilder object.
    *
    * @param \Drupal\Core\Entity\EntityTypeInterface $entity_type
    *   The entity type definition.
    * @param \Drupal\Core\Entity\EntityStorageInterface $storage
    *   The entity storage class.
-   * @param \Drupal\workspaces\WorkspaceManagerInterface $workspace_manager
+   * @param \Drupal\workspaces\WorkspaceManagerInterface $workspaceManager
    *   The workspace manager service.
-   * @param \Drupal\workspaces\WorkspaceRepositoryInterface $workspace_repository
+   * @param \Drupal\workspaces\WorkspaceRepositoryInterface $workspaceRepository
    *   The workspace repository service.
    * @param \Drupal\Core\Render\RendererInterface $renderer
    *   The renderer service.
    */
-  public function __construct(EntityTypeInterface $entity_type, EntityStorageInterface $storage, WorkspaceManagerInterface $workspace_manager, WorkspaceRepositoryInterface $workspace_repository, RendererInterface $renderer) {
+  public function __construct(
+    EntityTypeInterface $entity_type,
+    EntityStorageInterface $storage,
+    protected WorkspaceManagerInterface $workspaceManager,
+    protected WorkspaceRepositoryInterface $workspaceRepository,
+    protected RendererInterface $renderer,
+  ) {
     parent::__construct($entity_type, $storage);
-    $this->workspaceManager = $workspace_manager;
-    $this->workspaceRepository = $workspace_repository;
-    $this->renderer = $renderer;
   }
 
   /**
@@ -334,31 +316,35 @@ class WorkspaceListBuilder extends EntityListBuilder {
         ],
       ];
       if (!$active_workspace->hasParent()) {
+        $url = Url::fromRoute('entity.workspace.publish_form',
+          ['workspace' => $active_workspace->id()],
+          ['query' => ['destination' => $active_workspace->toUrl('collection')->toString()]]
+        );
         $build['active_workspace']['actions']['publish'] = [
           '#type' => 'link',
           '#title' => $this->t('Publish content'),
-          '#url' => Url::fromRoute('entity.workspace.publish_form',
-            ['workspace' => $active_workspace->id()],
-            ['query' => ['destination' => $active_workspace->toUrl('collection')->toString()]]
-          ),
+          '#url' => $url,
+          '#access' => $url->access(return_as_object: TRUE),
           '#attributes' => [
             'class' => ['button', 'button--primary', 'active-workspace__button'],
           ],
         ];
       }
       else {
+        $url = Url::fromRoute('entity.workspace.merge_form',
+          [
+            'source_workspace' => $active_workspace->id(),
+            'target_workspace' => $active_workspace->parent->target_id,
+          ],
+          [
+            'query' => ['destination' => $active_workspace->toUrl('collection')->toString()],
+          ]
+        );
         $build['active_workspace']['actions']['merge'] = [
           '#type' => 'link',
           '#title' => $this->t('Merge content'),
-          '#url' => Url::fromRoute('entity.workspace.merge_form',
-            [
-              'source_workspace' => $active_workspace->id(),
-              'target_workspace' => $active_workspace->parent->target_id,
-            ],
-            [
-              'query' => ['destination' => $active_workspace->toUrl('collection')->toString()],
-            ]
-          ),
+          '#url' => $url,
+          '#access' => $url->access(return_as_object: TRUE),
           '#attributes' => [
             'class' => ['button', 'button--primary', 'active-workspace__button'],
           ],

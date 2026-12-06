@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\views\Kernel;
 
 use Drupal\entity_test\Entity\EntityTest;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\views\Hook\ViewsThemeHooks;
 use Drupal\views\Views;
 use PHPUnit\Framework\Attributes\Group;
@@ -15,6 +16,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('views')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class ViewsPreprocessTest extends ViewsKernelTestBase {
 
   /**
@@ -65,7 +67,7 @@ class ViewsPreprocessTest extends ViewsKernelTestBase {
   /**
    * Tests the mini pager when an empty pagination_heading_level is passed.
    *
-   * @legacy-covers ViewsThemeHooks::preprocessViewsMiniPager
+   * @see ViewsThemeHooks::preprocessViewsMiniPager
    */
   public function testEmptyPaginationHeadingLevelSet(): void {
     $variables = [
@@ -83,7 +85,7 @@ class ViewsPreprocessTest extends ViewsKernelTestBase {
   /**
    * Tests the mini pager when no pagination_heading_level is passed.
    *
-   * @legacy-covers ViewsThemeHooks::preprocessViewsMiniPager
+   * @see ViewsThemeHooks::preprocessViewsMiniPager
    */
   public function testPaginationHeadingLevelNotSet(): void {
     $variables = [
@@ -100,7 +102,7 @@ class ViewsPreprocessTest extends ViewsKernelTestBase {
   /**
    * Tests the mini pager when a pagination_heading_level value is passed.
    *
-   * @legacy-covers ViewsThemeHooks::preprocessViewsMiniPager
+   * @see ViewsThemeHooks::preprocessViewsMiniPager
    */
   public function testPaginationHeadingLevelSet(): void {
     $variables = [

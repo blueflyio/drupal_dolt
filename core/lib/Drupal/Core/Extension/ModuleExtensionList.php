@@ -16,6 +16,8 @@ use Drupal\Core\Update\UpdateHookRegistry;
  *   internal implementations including constructor signature and protected
  *   properties / methods will not change over time. This will be reviewed after
  *   https://www.drupal.org/project/drupal/issues/2940481
+ *
+ * @extends \Drupal\Core\Extension\ExtensionList<\Drupal\Core\Extension\Extension>
  */
 class ModuleExtensionList extends ExtensionList {
 
@@ -33,20 +35,6 @@ class ModuleExtensionList extends ExtensionList {
   ];
 
   /**
-   * The config factory.
-   *
-   * @var \Drupal\Core\Config\ConfigFactoryInterface
-   */
-  protected $configFactory;
-
-  /**
-   * The profile list needed by this module list.
-   *
-   * @var \Drupal\Core\Extension\ExtensionList
-   */
-  protected $profileList;
-
-  /**
    * Constructs a new ModuleExtensionList instance.
    *
    * @param string $root
@@ -61,20 +49,28 @@ class ModuleExtensionList extends ExtensionList {
    *   The module handler.
    * @param \Drupal\Core\State\StateInterface $state
    *   The state.
-   * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
+   * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
    *   The config factory.
-   * @param \Drupal\Core\Extension\ExtensionList $profile_list
+   * @param \Drupal\Core\Extension\ExtensionList $profileList
    *   The site profile listing.
    * @param string $install_profile
    *   The install profile used by the site.
    * @param array[] $container_modules_info
    *   (optional) The module locations coming from the compiled container.
    */
-  public function __construct($root, $type, CacheBackendInterface $cache, InfoParserInterface $info_parser, ModuleHandlerInterface $module_handler, StateInterface $state, ConfigFactoryInterface $config_factory, ExtensionList $profile_list, $install_profile, array $container_modules_info = []) {
+  public function __construct(
+    $root,
+    $type,
+    CacheBackendInterface $cache,
+    InfoParserInterface $info_parser,
+    ModuleHandlerInterface $module_handler,
+    StateInterface $state,
+    protected ConfigFactoryInterface $configFactory,
+    protected ExtensionList $profileList,
+    $install_profile,
+    array $container_modules_info = [],
+  ) {
     parent::__construct($root, $type, $cache, $info_parser, $module_handler, $state, $install_profile);
-
-    $this->configFactory = $config_factory;
-    $this->profileList = $profile_list;
 
     // Use the information from the container. This is an optimization.
     foreach ($container_modules_info as $module_name => $info) {
@@ -154,7 +150,8 @@ class ModuleExtensionList extends ExtensionList {
     // Find modules.
     $extensions = parent::doList();
     // It is possible that a module was marked as required by
-    // hook_system_info_alter() and modules that it depends on are not required.
+    // hook_extension_info_alter() and modules that it depends on are not
+    // required.
     foreach ($extensions as $extension) {
       $this->ensureRequiredDependencies($extension, $extensions);
     }

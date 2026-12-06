@@ -24,6 +24,7 @@
 %The "cache.backend.memory" service is deprecated in drupal:11.3.0 and is removed from drupal:13.0.0. Use cache.backend.memory.memory instead. See https://www.drupal.org/node/3546856%
 %The "cache.static" service is deprecated in drupal:11.3.0 and is removed from drupal:13.0.0. Use the cache.memory bin instead. See https://www.drupal.org/node/3546856%
 %Not returning a Schema object from .*_schema\(\) to (Drupal\\Core\\Extension\\ModuleInstaller::installSchema|Drupal\\Core\\Extension\\ModuleInstaller::uninstallSchema|Drupal\\TestTools\\Extension\\SchemaInspector::getTablesSpecification) is deprecated in drupal:12\.1\.0 and is removed in drupal:13\.0\.0\. See https://www.drupal.org/node/3557405%
+%The "Drupal\\(taxonomy|user|views|views_test_data)\\Plugin\\views\\argument_validator\\[^"]+::validateArgument\(\)" method will require a new "\\Drupal\\Core\\Cache\\RefinableCacheableDependencyInterface \$cacheability" argument in the next major version of its parent class "Drupal\\[^"]+", not defining it is deprecated\.%
 
 # Symfony 8.
 %Since symfony/dependency-injection 8\.1: Calling "Drupal\\workspaces\\Provider\\DefaultWorkspaceProvider::getId\(\)" to get the "" index is deprecated, use the #\[AsTaggedItem\] attribute instead\.%
@@ -34,3 +35,6 @@
 %Since symfony/http-foundation 8\.1: Directly setting property "headers" of "Drupal\\Core\\Cache\\CacheableResponse" is deprecated; pass the header bag as a constructor argument instead\.%
 %Since symfony/http-foundation 8\.1: Directly setting property "headers" of "Drupal\\big_pipe\\Render\\BigPipeResponse" is deprecated; pass the header bag as a constructor argument instead\.%
 %Since symfony/validator 8\.1: The "ConstraintValidator::initialize\(\)" method is deprecated. Use the "validateInContext\(\)" method instead of the "initialize\(\)" and "validate\(\)" ones\.%
+
+# Symfony 8.2.
+%The "Drupal\\Core\\DependencyInjection\\ContainerBuilder::reset\(\)" method will require a new "bool \$shutdown" argument in the next major version of its parent class "Symfony\\Component\\DependencyInjection\\Container", not defining it is deprecated\.%

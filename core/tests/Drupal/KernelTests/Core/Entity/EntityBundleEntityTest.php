@@ -9,6 +9,7 @@ use Drupal\entity_test\Entity\EntityTest;
 use Drupal\entity_test\Entity\EntityTestBundle;
 use Drupal\entity_test\Entity\EntityTestNoBundleWithLabel;
 use Drupal\entity_test\Entity\EntityTestWithBundle;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -19,6 +20,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversClass(ContentEntityBase::class)]
 #[Group('Entity')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class EntityBundleEntityTest extends EntityKernelTestBase {
 
   /**
@@ -40,7 +42,7 @@ class EntityBundleEntityTest extends EntityKernelTestBase {
   /**
    * Tests an entity type with config entities for bundles.
    *
-   * @legacy-covers ::getBundleEntity
+   * @see ::getBundleEntity
    */
   public function testWithConfigBundleEntity(): void {
     $bundleEntity = EntityTestBundle::create([
@@ -62,7 +64,7 @@ class EntityBundleEntityTest extends EntityKernelTestBase {
    *
    * EntityTest doesn't have bundles, but does have the bundle entity key.
    *
-   * @legacy-covers ::getBundleEntity
+   * @see ::getBundleEntity
    */
   public function testWithoutBundleEntity(): void {
     $entity = EntityTest::create([
@@ -75,7 +77,7 @@ class EntityBundleEntityTest extends EntityKernelTestBase {
   /**
    * Tests an entity type without the bundle entity key.
    *
-   * @legacy-covers ::getBundleEntity
+   * @see ::getBundleEntity
    */
   public function testWithBundleKeyEntity(): void {
     $entity = EntityTestNoBundleWithLabel::create([

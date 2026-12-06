@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace Drupal\KernelTests;
 
+use Drupal\Core\Routing\Attribute\Route;
 use Drupal\Core\Url;
 use Drupal\Tests\HttpKernelUiHelperTrait;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * Tests making HTTP requests in a kernel test.
@@ -20,6 +21,7 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Group('Test')]
 #[Group('KernelTests')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class KernelTestHttpRequestTest extends KernelTestBase {
 
   /**
@@ -33,8 +35,6 @@ class KernelTestHttpRequestTest extends KernelTestBase {
 
   /**
    * Markup used in test controller response.
-   *
-   * @var string
    */
   protected string $testMarkup = '';
 
@@ -122,8 +122,8 @@ class KernelTestHttpRequestTest extends KernelTestBase {
   #[Route(
     path: '/kernel-test-example',
     name: 'kernel_test.example',
+    title: 'Example route',
     requirements: ['_access' => 'TRUE'],
-    defaults: ['_title' => 'Example route'],
   )]
   public function exampleRoute(): array {
     return ['#markup' => $this->testMarkup];

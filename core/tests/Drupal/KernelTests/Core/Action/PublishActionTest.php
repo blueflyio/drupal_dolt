@@ -8,6 +8,7 @@ use Drupal\Core\Action\Plugin\Action\Derivative\EntityPublishedActionDeriver;
 use Drupal\entity_test\Entity\EntityTestMulRevPub;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\system\Entity\Action;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -16,6 +17,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('Action')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment]
 class PublishActionTest extends KernelTestBase {
 
   /**
@@ -26,15 +28,15 @@ class PublishActionTest extends KernelTestBase {
   /**
    * {@inheritdoc}
    */
-  protected function setUp(): void {
-    parent::setUp();
+  protected function setUpEnvironment(): void {
+    parent::setUpEnvironment();
     $this->installEntitySchema('entity_test_mulrevpub');
   }
 
   /**
    * Tests get derivative definitions.
    *
-   * @legacy-covers \Drupal\Core\Action\Plugin\Action\Derivative\EntityPublishedActionDeriver::getDerivativeDefinitions
+   * @see \Drupal\Core\Action\Plugin\Action\Derivative\EntityPublishedActionDeriver::getDerivativeDefinitions
    */
   public function testGetDerivativeDefinitions(): void {
     $deriver = new EntityPublishedActionDeriver(\Drupal::entityTypeManager(), \Drupal::translation());
@@ -51,7 +53,7 @@ class PublishActionTest extends KernelTestBase {
   /**
    * Tests publish action.
    *
-   * @legacy-covers \Drupal\Core\Action\Plugin\Action\PublishAction::execute
+   * @see \Drupal\Core\Action\Plugin\Action\PublishAction::execute
    */
   public function testPublishAction(): void {
     $entity = EntityTestMulRevPub::create(['name' => 'test']);
@@ -71,7 +73,7 @@ class PublishActionTest extends KernelTestBase {
   /**
    * Tests unpublish action.
    *
-   * @legacy-covers \Drupal\Core\Action\Plugin\Action\UnpublishAction::execute
+   * @see \Drupal\Core\Action\Plugin\Action\UnpublishAction::execute
    */
   public function testUnpublishAction(): void {
     $entity = EntityTestMulRevPub::create(['name' => 'test']);

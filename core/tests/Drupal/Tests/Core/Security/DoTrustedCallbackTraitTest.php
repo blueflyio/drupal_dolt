@@ -10,7 +10,7 @@ use Drupal\Core\Security\StaticTrustedCallbackHelper;
 use Drupal\Core\Security\TrustedCallbackInterface;
 use Drupal\Core\Security\UntrustedCallbackException;
 use Drupal\Tests\UnitTestCase;
-use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\IgnoreDeprecations;
@@ -18,7 +18,7 @@ use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 /**
  * Tests Drupal\Core\Security\DoTrustedCallbackTrait.
  */
-#[CoversClass(DoTrustedCallbackTrait::class)]
+#[CoversTrait(DoTrustedCallbackTrait::class)]
 #[Group('Security')]
 class DoTrustedCallbackTraitTest extends UnitTestCase {
   use DoTrustedCallbackTrait;
@@ -26,7 +26,7 @@ class DoTrustedCallbackTraitTest extends UnitTestCase {
   /**
    * Tests trusted callbacks.
    *
-   * @legacy-covers ::doTrustedCallback
+   * @see ::doTrustedCallback
    */
   #[DataProvider('providerTestTrustedCallbacks')]
   public function testTrustedCallbacks(callable $callback, $extra_trusted_interface = NULL): void {
@@ -37,7 +37,7 @@ class DoTrustedCallbackTraitTest extends UnitTestCase {
   /**
    * Tests trusted callback argument deprecation.
    *
-   * @legacy-covers ::doTrustedCallback
+   * @see ::doTrustedCallback
    */
   #[DataProvider('providerTestTrustedCallbacks')]
   #[IgnoreDeprecations]
@@ -123,7 +123,7 @@ class DoTrustedCallbackTraitTest extends UnitTestCase {
   /**
    * Tests untrusted callbacks.
    *
-   * @legacy-covers ::doTrustedCallback
+   * @see ::doTrustedCallback
    */
   #[DataProvider('providerTestUntrustedCallbacks')]
   public function testUntrustedCallbacks(callable $callback, $extra_trusted_interface = NULL): void {

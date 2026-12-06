@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\taxonomy\Kernel\Views;
 
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\views\ViewExecutable;
 use Drupal\views\Views;
 use PHPUnit\Framework\Attributes\Group;
@@ -14,6 +15,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('taxonomy')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class RelationshipNodeTermDataTest extends TaxonomyTestBase {
 
   /**
@@ -26,7 +28,7 @@ class RelationshipNodeTermDataTest extends TaxonomyTestBase {
   /**
    * Tests relations limited by vocabulary.
    *
-   * @legacy-covers \Drupal\taxonomy\Plugin\views\relationship\NodeTermData::calculateDependencies
+   * @see \Drupal\taxonomy\Plugin\views\relationship\NodeTermData::calculateDependencies
    */
   public function testViewsHandlerRelationshipNodeTermData(): void {
     $view = Views::getView('test_taxonomy_node_term_data');

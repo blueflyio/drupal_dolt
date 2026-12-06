@@ -10,6 +10,7 @@ use Drupal\Core\StreamWrapper\ExtensionStreamBase;
 use Drupal\Core\StreamWrapper\ModuleStream;
 use Drupal\Core\StreamWrapper\ThemeStream;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -24,6 +25,7 @@ use PHPUnit\Framework\Attributes\TestWith;
 #[CoversClass(ModuleStream::class)]
 #[CoversClass(ThemeStream::class)]
 #[CoversClass(ExtensionStreamBase::class)]
+#[ShareEnvironment(FALSE)]
 class ExtensionStreamTest extends KernelTestBase {
 
   /**
@@ -245,7 +247,7 @@ class ExtensionStreamTest extends KernelTestBase {
     $this->assertSame('theme://default_admin', $this->streamWrappers['theme']->dirname('theme://default_admin/default_admin.info.yml'));
     $this->container->get('theme_installer')->uninstall(['default_admin']);
     $this->expectException(UnknownExtensionException::class);
-    $this->expectExceptionMessage('The theme default_admin does not exist.');
+    $this->expectExceptionMessageIs('The theme default_admin does not exist.');
     $this->streamWrappers['theme']->dirname('theme://default_admin/default_admin.info.yml');
   }
 
@@ -257,7 +259,7 @@ class ExtensionStreamTest extends KernelTestBase {
   #[TestWith(['/./file_module_test.info.yml', TRUE, TRUE])]
   #[TestWith(['file_module_test.does_not_exist.yml', FALSE, FALSE])]
   #[TestWith(['src/../file_module_test.does_not_exist.yml', FALSE, FALSE])]
-  #[TestWith(['src/../../../file.info.yml', FALSE, TRUE])]
+  #[TestWith(['src/../../../../file.info.yml', FALSE, TRUE])]
   public function testPathTraversal(string $path, bool $stream_wrapper_exists, bool $file_exists): void {
     $stream_assert = $stream_wrapper_exists ? 'assertFileExists' : 'assertFileDoesNotExist';
     $file_assert = $file_exists ? 'assertFileExists' : 'assertFileDoesNotExist';

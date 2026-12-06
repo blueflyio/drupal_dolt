@@ -14,30 +14,17 @@ use Drupal\update\UpdateManagerInterface;
 class UpdateController extends ControllerBase {
 
   /**
-   * Update manager service.
-   *
-   * @var \Drupal\update\UpdateManagerInterface
-   */
-  protected $updateManager;
-
-  /**
-   * The renderer.
-   *
-   * @var \Drupal\Core\Render\RendererInterface
-   */
-  protected $renderer;
-
-  /**
    * Constructs update status data.
    *
-   * @param \Drupal\update\UpdateManagerInterface $update_manager
+   * @param \Drupal\update\UpdateManagerInterface $updateManager
    *   Update Manager Service.
    * @param \Drupal\Core\Render\RendererInterface $renderer
    *   The renderer.
    */
-  public function __construct(UpdateManagerInterface $update_manager, RendererInterface $renderer) {
-    $this->updateManager = $update_manager;
-    $this->renderer = $renderer;
+  public function __construct(
+    protected UpdateManagerInterface $updateManager,
+    protected RendererInterface $renderer,
+  ) {
   }
 
   /**
@@ -98,10 +85,10 @@ class UpdateController extends ControllerBase {
     if ($success) {
       if (!empty($results)) {
         if (!empty($results['updated'])) {
-          $this->messenger()->addStatus($this->formatPlural($results['updated'], 'Checked available update data for one project.', 'Checked available update data for @count projects.'));
+          $this->messenger()->addStatus($this->formatPlural($results['updated'], 'Checked available update data for @count project.', 'Checked available update data for @count projects.'));
         }
         if (!empty($results['failures'])) {
-          $this->messenger()->addError($this->formatPlural($results['failures'], 'Failed to get available update data for one project.', 'Failed to get available update data for @count projects.'));
+          $this->messenger()->addError($this->formatPlural($results['failures'], 'Failed to get available update data for @count project.', 'Failed to get available update data for @count projects.'));
         }
       }
     }

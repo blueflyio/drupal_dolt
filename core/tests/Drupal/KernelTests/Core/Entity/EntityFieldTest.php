@@ -27,6 +27,7 @@ use Drupal\entity_test\EntityTestHelper;
 use Drupal\filter\FilterFormatRepositoryInterface;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -35,6 +36,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('Entity')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class EntityFieldTest extends EntityKernelTestBase {
 
   /**
@@ -776,7 +778,7 @@ class EntityFieldTest extends EntityKernelTestBase {
     // Test validating an entity of the wrong type.
     $user = $this->createUser();
     $user->save();
-    $node = $node = Node::create([
+    $node = Node::create([
       'type' => 'page',
       'uid' => $user->id(),
       'title' => $this->randomString(),

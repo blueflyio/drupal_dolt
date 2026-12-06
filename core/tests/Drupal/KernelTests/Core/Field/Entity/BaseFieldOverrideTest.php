@@ -9,6 +9,7 @@ use Drupal\Core\Field\Entity\BaseFieldOverride;
 use Drupal\Core\Field\FieldItemList;
 use Drupal\entity_test\Entity\EntityTest;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -20,6 +21,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversClass(BaseFieldOverride::class)]
 #[Group('Field')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment]
 class BaseFieldOverrideTest extends KernelTestBase {
 
   /**
@@ -33,8 +35,8 @@ class BaseFieldOverrideTest extends KernelTestBase {
   /**
    * {@inheritdoc}
    */
-  protected function setUp(): void {
-    parent::setUp();
+  protected function setUpEnvironment(): void {
+    parent::setUpEnvironment();
     $this->installEntitySchema('base_field_override');
   }
 
@@ -89,10 +91,10 @@ class BaseFieldOverrideTest extends KernelTestBase {
   /**
    * Tests that some properties are inherited from the BaseFieldDefinition.
    *
-   * @legacy-covers ::isReadOnly
-   * @legacy-covers ::isComputed
-   * @legacy-covers ::isInternal
-   * @legacy-covers ::getUniqueIdentifier
+   * @see ::isReadOnly
+   * @see ::isComputed
+   * @see ::isInternal
+   * @see ::getUniqueIdentifier
    */
   public function testInheritedProperties(): void {
     $base_field = BaseFieldDefinition::create('string')

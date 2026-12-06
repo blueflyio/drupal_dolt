@@ -8,7 +8,10 @@ use Drupal\entity_test\Entity\EntityTestMul;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\language\Entity\ConfigurableLanguage;
+use Drupal\TestTools\Attribute\ShareEnvironment;
+use Drupal\views\Plugin\views\query\Sql;
 use Drupal\views\Views;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -17,6 +20,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('views')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class QueryGroupByTest extends ViewsKernelTestBase {
 
   /**
@@ -29,6 +33,7 @@ class QueryGroupByTest extends ViewsKernelTestBase {
     'test_aggregate_count',
     'test_aggregate_count_function',
     'test_aggregate_count_numeric',
+    'test_aggregate_decimal',
     'test_group_by_count',
     'test_group_by_count_multicardinality',
     'test_group_by_field_not_within_bundle',
@@ -128,6 +133,43 @@ class QueryGroupByTest extends ViewsKernelTestBase {
     $this->assertEquals('Tue, 8 Apr 2025 - 10:45', $view->getStyle()->getField(0, 'created_group'));
     $this->assertEquals('3', $view->getStyle()->getField(1, 'created_count'));
     $this->assertEquals('Tue, 1 Apr 2025 - 10:46', $view->getStyle()->getField(1, 'created_group'));
+  }
+
+  /**
+   * Tests formatted output for an aggregated decimal field.
+   */
+  public function testAggregateDecimalOutput(): void {
+    FieldStorageConfig::create([
+      'field_name' => 'field_decimal',
+      'entity_type' => 'entity_test',
+      'type' => 'decimal',
+      'settings' => [
+        'precision' => 10,
+        'scale' => 3,
+      ],
+    ])->save();
+    FieldConfig::create([
+      'field_name' => 'field_decimal',
+      'entity_type' => 'entity_test',
+      'bundle' => 'entity_test',
+    ])->save();
+
+    // The test view rounds the sum, 5.789, to two decimal places and uses a
+    // comma as the decimal point, resulting in "5,79".
+    $this->storage->create([
+      'name' => $this->randomMachineName(),
+      'field_decimal' => '1.234',
+    ])->save();
+    $this->storage->create([
+      'name' => $this->randomMachineName(),
+      'field_decimal' => '4.555',
+    ])->save();
+
+    $view = Views::getView('test_aggregate_decimal');
+    $this->executeView($view);
+
+    $this->assertCount(1, $view->result);
+    $this->assertEquals('5,79', $view->getStyle()->getField(0, 'field_decimal'));
   }
 
   /**
@@ -343,6 +385,69 @@ class QueryGroupByTest extends ViewsKernelTestBase {
     $this->assertCount(6, $view->result);
     $this->assertEquals('3', $view->getStyle()->getField(5, 'id'));
     $this->assertEquals('6', $view->getStyle()->getField(5, 'field_test'));
+  }
+
+  /**
+   * Tests aggregate functions on a configurable field.
+   *
+   * @param string $group_type
+   *   The aggregation function.
+   * @param int $expected
+   *   The expected aggregated value.
+   * @param string $additional_function
+   *   The expected function applied to the additional fields.
+   */
+  #[DataProvider('providerAggregateConfigurableField')]
+  public function testAggregateConfigurableField(string $group_type, int $expected, string $additional_function): void {
+    FieldStorageConfig::create([
+      'type' => 'integer',
+      'field_name' => 'field_test',
+      'cardinality' => 4,
+      'entity_type' => 'entity_test_mul',
+    ])->save();
+    FieldConfig::create([
+      'field_name' => 'field_test',
+      'entity_type' => 'entity_test_mul',
+      'bundle' => 'entity_test_mul',
+    ])->save();
+
+    EntityTestMul::create(['field_test' => [1, 3]])->save();
+    EntityTestMul::create(['field_test' => [1, 3]])->save();
+
+    $view = Views::getView('test_group_by_count_multicardinality');
+    $view->setDisplay();
+    $display = $view->displayHandlers->get('default');
+    unset($display->options['fields']['id']);
+    $display->options['sorts'] = [];
+    $display->options['fields']['field_test']['group_type'] = $group_type;
+    $this->executeView($view);
+
+    $this->assertCount(1, $view->result);
+    // PostgreSQL returns the average as a numeric with trailing zeros.
+    $this->assertEquals($expected, (float) (string) $view->getStyle()->getField(0, 'field_test'));
+    // The value column keeps the selected aggregate function. Additional fields
+    // use MIN() for counts and numeric-only functions, preserving column values
+    // and avoiding PostgreSQL errors on string columns such as langcode.
+    $aliases = $view->field['field_test']->aliases;
+    assert($view->query instanceof Sql);
+    $this->assertSame($group_type, $view->query->fields[$aliases['field_test_value']]['function']);
+    foreach (['delta', 'langcode', 'bundle'] as $additional_field) {
+      $this->assertSame($additional_function, $view->query->fields[$aliases[$additional_field]]['function']);
+    }
+  }
+
+  /**
+   * Data provider for testAggregateConfigurableField().
+   */
+  public static function providerAggregateConfigurableField(): array {
+    return [
+      'count' => ['count', 4, 'min'],
+      'count distinct' => ['count_distinct', 2, 'min'],
+      'sum' => ['sum', 8, 'min'],
+      'average' => ['avg', 2, 'min'],
+      'minimum' => ['min', 1, 'min'],
+      'maximum' => ['max', 3, 'max'],
+    ];
   }
 
   /**

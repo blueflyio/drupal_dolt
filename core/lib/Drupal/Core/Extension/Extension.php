@@ -9,16 +9,33 @@ namespace Drupal\Core\Extension;
  * occurred when using the serialize method.
  *
  * @see https://bugs.php.net/bug.php?id=66052
+ * @todo https://www.drupal.org/project/drupal/issues/3292759
+ *
+ * @property string $origin
+ *   The scan directory relative to the Drupal root.
+ * @property array<string, \Drupal\Core\Extension\Dependency> $required_by
+ *   Direct and indirect module dependents. See
+ *   ModuleHandler::buildModuleDependencies().
+ * @property array<string, \Drupal\Core\Extension\Dependency> $requires
+ *   Direct and indirect module dependencies. See
+ *   ModuleHandler::buildModuleDependencies().
+ * @property int $schema_version
+ *   The current schema version for the module.
+ *   -1 for uninstalled modules and the last removed or last run update hook
+ *   for installed modules.
+ * @property int $sort
+ *   The dependency graph weight.
+ * @property int $status
+ *   Installation status (1 if installed, 0 otherwise).
+ * @property string $subpath
+ *   The extension directory relative to the scan directory.
+ * @property int $weight
+ *   The module weight. This controls plugin discovery order and default hook
+ *   execution order. Modules and profiles are 0 by default, the active profile
+ *   is 1000.
  */
 #[\AllowDynamicProperties]
 class Extension {
-
-  /**
-   * The type of the extension (e.g., 'module').
-   *
-   * @var string
-   */
-  protected $type;
 
   /**
    * The relative pathname of the extension.
@@ -28,13 +45,6 @@ class Extension {
    * @var string
    */
   protected $pathname;
-
-  /**
-   * The filename of the main extension file (e.g., 'node.module').
-   *
-   * @var string|null
-   */
-  protected $filename;
 
   /**
    * An SplFileInfo instance for the extension's info file.
@@ -70,13 +80,16 @@ class Extension {
    * @param string $filename
    *   (optional) The filename of the main extension file; e.g., 'node.module'.
    */
-  public function __construct($root, $type, $pathname, $filename = NULL) {
+  public function __construct(
+    $root,
+    protected $type,
+    $pathname,
+    protected $filename = NULL,
+  ) {
     // @see \Drupal\Core\Theme\ThemeInitialization::getActiveThemeByName()
     assert($pathname === 'core/core.info.yml' || ($pathname[0] !== '/' && file_exists($root . '/' . $pathname)), sprintf('The file specified by the given app root, relative path and file name (%s) do not exist.', $root . '/' . $pathname));
     $this->root = $root;
-    $this->type = $type;
     $this->pathname = $pathname;
-    $this->filename = $filename;
   }
 
   /**
