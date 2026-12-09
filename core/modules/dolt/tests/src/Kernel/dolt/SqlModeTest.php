@@ -32,16 +32,4 @@ class SqlModeTest extends BaseMySqlTest {
     return $info;
   }
 
-  /**
-   * {@inheritdoc}
-   */
-  protected function tearDown(): void {
-    // Put the Dolt session back on Drupal's default SQL mode, also when the
-    // test failed, so nothing after it runs with the test-only override.
-    if (isset($this->connection) && $this->connection->driver() === 'dolt') {
-      $this->connection->query("SET sql_mode = 'ANSI,TRADITIONAL'");
-    }
-    parent::tearDown();
-  }
-
 }
