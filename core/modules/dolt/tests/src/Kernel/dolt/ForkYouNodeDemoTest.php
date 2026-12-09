@@ -56,6 +56,11 @@ class ForkYouNodeDemoTest extends DriverSpecificKernelTestBase {
    * {@inheritdoc}
    */
   protected function tearDown(): void {
+    // Skipped on other drivers before the connection is set: nothing to undo.
+    if (!isset($this->connection)) {
+      parent::tearDown();
+      return;
+    }
     // Return the session to main and drop the demo branches, also when the
     // test failed.
     try {
