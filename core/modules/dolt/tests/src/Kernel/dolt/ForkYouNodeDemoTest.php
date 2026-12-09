@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\dolt\Kernel\dolt;
 
+use Drupal\Core\Database\Database;
 use Drupal\Core\Database\Statement\FetchAs;
 use Drupal\KernelTests\Core\Database\DriverSpecificKernelTestBase;
 use Drupal\node\Entity\Node;
@@ -19,10 +20,17 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * page on the branch, reads the Dolt diff, then proves both merge and
  * discard. Only Dolt's own procedures and system tables are used
  * (DOLT_ADD, DOLT_COMMIT, DOLT_BRANCH, DOLT_CHECKOUT, DOLT_DIFF, DOLT_MERGE).
- * The node lives in the test's prefixed tables and is removed with them.
+ *
+ * The test's prefixed tables are created on a demo base branch made from
+ * main, before the kernel boots, so every commit and merge lands on the demo
+ * branches and none on main. The tear down deletes the demo branches, and
+ * with them the node and the test's tables.
  *
  * If the DOLT_STAGE_DEMO_TRANSCRIPT environment variable names a file, each
- * step is appended to it so a run can be replayed as the fallback recording.
+ * step is appended to it as plain text. CI sets it to
+ * $RUNNER_TEMP/stage-demo-transcript.txt and uploads that file in the
+ * junit-<db>-dolt artifact of .github/workflows/dolt-database-tests.yml, as a
+ * text transcript to show if the demo cannot be run live.
  */
 #[Group('dolt')]
 #[RunTestsInSeparateProcesses]
@@ -41,6 +49,25 @@ class ForkYouNodeDemoTest extends DriverSpecificKernelTestBase {
   protected array $branches = [];
 
   /**
+   * The demo base branch, made from main.
+   */
+  protected string $base;
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function bootKernel(): void {
+    // Switch the session to the demo base branch before the kernel creates
+    // any table, so the test's tables are never in main's working set.
+    // DriverSpecificKernelTestBase skips other drivers before this runs.
+    $this->base = $this->branchName('base');
+    Database::getConnection()->query("CALL DOLT_CHECKOUT('-b', :branch)", [':branch' => $this->base]);
+    $this->step('# Stage demo rehearsal on disposable Drupal content');
+    $this->step("> CALL DOLT_CHECKOUT('-b', '$this->base')");
+    parent::bootKernel();
+  }
+
+  /**
    * {@inheritdoc}
    */
   protected function setUp(): void {
@@ -56,22 +83,26 @@ class ForkYouNodeDemoTest extends DriverSpecificKernelTestBase {
    * {@inheritdoc}
    */
   protected function tearDown(): void {
-    // Skipped on other drivers before the connection is set: nothing to undo.
-    if (!isset($this->connection)) {
+    // Skipped on other drivers before any branch was made: nothing to undo.
+    if (!$this->branches) {
       parent::tearDown();
       return;
     }
-    // Return the session to main and drop the demo branches, also when the
-    // test failed.
+    // The test runs in a separate process, and this tear down runs in that
+    // same process, on the same connection. Branches are server state, not
+    // session state, so they outlive the process unless they are deleted
+    // here, also when the test failed. Leave the demo branches first: a
+    // checked out branch cannot be deleted.
+    $connection = Database::getConnection();
     try {
-      $this->connection->query("CALL DOLT_CHECKOUT('main')");
+      $connection->query("CALL DOLT_CHECKOUT('main')");
     }
     catch (\Exception) {
       // Already on main.
     }
-    foreach ($this->branches as $branch) {
+    foreach (array_reverse($this->branches) as $branch) {
       try {
-        $this->connection->query("CALL DOLT_BRANCH('-D', :branch)", [':branch' => $branch]);
+        $connection->query("CALL DOLT_BRANCH('-D', :branch)", [':branch' => $branch]);
       }
       catch (\Exception) {
         // Already deleted by the test.
@@ -92,12 +123,16 @@ class ForkYouNodeDemoTest extends DriverSpecificKernelTestBase {
 
   /**
    * Stages and commits everything on the current branch.
+   *
+   * Without '--allow-empty', DOLT_COMMIT fails when the save before it wrote
+   * nothing.
    */
   protected function commit(string $message): string {
     $this->connection->query("CALL DOLT_ADD('-A')");
-    $this->connection->query("CALL DOLT_COMMIT('--allow-empty', '-m', :message)", [':message' => $message]);
+    $this->connection->query("CALL DOLT_COMMIT('-m', :message)", [':message' => $message]);
     $hash = (string) $this->connection->query("SELECT HASHOF('HEAD')")->fetchField();
-    $this->step("  commit $hash  $message");
+    $this->step("> CALL DOLT_ADD('-A'); CALL DOLT_COMMIT('-m', '$message')");
+    $this->step("  commit $hash");
     return $hash;
   }
 
@@ -110,11 +145,19 @@ class ForkYouNodeDemoTest extends DriverSpecificKernelTestBase {
   }
 
   /**
+   * Returns a branch name unique to this test run.
+   */
+  protected function branchName(string $suffix): string {
+    $branch = 'fork-you-node-' . substr($this->databasePrefix, 4) . '-' . $suffix;
+    $this->branches[] = $branch;
+    return $branch;
+  }
+
+  /**
    * Creates a branch from the current branch.
    */
   protected function branch(string $suffix): string {
-    $branch = 'fork-you-node-' . substr($this->databasePrefix, 4) . '-' . $suffix;
-    $this->branches[] = $branch;
+    $branch = $this->branchName($suffix);
     $this->connection->query('CALL DOLT_BRANCH(:branch)', [':branch' => $branch]);
     $this->step("> CALL DOLT_BRANCH('$branch')");
     return $branch;
@@ -133,14 +176,17 @@ class ForkYouNodeDemoTest extends DriverSpecificKernelTestBase {
    * Walks the demo on a real node: create, branch, edit, diff, merge, discard.
    */
   public function testNodeStageDemo(): void {
-    $this->step('# Stage demo rehearsal on disposable Drupal content');
+    $base = $this->base;
+    $this->assertSame($base, (string) $this->connection->query('SELECT ACTIVE_BRANCH()')->fetchField());
+    $main_head = (string) $this->connection->query("SELECT HASHOF('main')")->fetchField();
+
     $node = Node::create(['type' => 'page', 'title' => 'Hello DrupalCon']);
     $node->save();
     $nid = (int) $node->id();
     $this->step("Created page node $nid: \"Hello DrupalCon\"");
     $this->commit('Demo baseline: page created');
 
-    // An agent edits the page on its own branch; main is untouched.
+    // An agent edits the page on its own branch; the base is untouched.
     $agent = $this->branch('agent');
     $this->checkout($agent);
     $page = $this->page($nid);
@@ -148,45 +194,64 @@ class ForkYouNodeDemoTest extends DriverSpecificKernelTestBase {
     $this->step('Edited the page on the branch: "Fork You"');
     $this->commit('Agent edits the page');
     $this->assertSame('Fork You', $this->page($nid)->label());
-    $this->checkout('main');
+    $this->checkout($base);
     $this->assertSame('Hello DrupalCon', $this->page($nid)->label());
-    $this->step('main still reads: "' . $this->page($nid)->label() . '"');
+    $this->step("$base still reads: \"" . $this->page($nid)->label() . '"');
 
     // One diff shows exactly the reviewed change to the page.
     $table = $this->connection->getPrefix() . 'node_field_data';
-    $diff = $this->connection->query("SELECT [diff_type], [to_nid], [from_title], [to_title] FROM DOLT_DIFF('main', :branch, :table) WHERE [to_nid] = :nid", [
+    $diff = $this->connection->query("SELECT [diff_type], [to_nid], [from_title], [to_title] FROM DOLT_DIFF(:base, :branch, :table) WHERE [to_nid] = :nid", [
+      ':base' => $base,
       ':branch' => $agent,
       ':table' => $table,
       ':nid' => $nid,
     ])->fetchAll(FetchAs::Associative);
-    $this->step("> SELECT diff_type, to_nid, from_title, to_title FROM DOLT_DIFF('main', '$agent', 'node_field_data')");
+    $this->step("> SELECT diff_type, to_nid, from_title, to_title FROM DOLT_DIFF('$base', '$agent', '$table') WHERE to_nid = $nid");
     foreach ($diff as $row) {
       $this->step('  ' . implode(' | ', $row));
     }
-    $this->assertSame([[
-      'diff_type' => 'modified',
-      'to_nid' => (string) $nid,
-      'from_title' => 'Hello DrupalCon',
-      'to_title' => 'Fork You',
-    ]], array_map(fn ($row) => array_map('strval', $row), $diff));
+    $expected = [
+      [
+        'diff_type' => 'modified',
+        'to_nid' => (string) $nid,
+        'from_title' => 'Hello DrupalCon',
+        'to_title' => 'Fork You',
+      ],
+    ];
+    $this->assertSame($expected, array_map(fn ($row) => array_map('strval', $row), $diff));
 
-    // Merge it into main.
-    $this->connection->query("CALL DOLT_MERGE(:branch, '--no-ff', '-m', 'Merge the agent edit')", [':branch' => $agent]);
-    $this->step("> CALL DOLT_MERGE('$agent', '--no-ff')");
+    // Merge it into the base, and check Dolt reports a clean merge.
+    $merge = $this->connection->query("CALL DOLT_MERGE(:branch, '--no-ff', '-m', 'Merge the agent edit')", [':branch' => $agent])->fetchAll(FetchAs::Associative);
+    $this->step("> CALL DOLT_MERGE('$agent', '--no-ff', '-m', 'Merge the agent edit')");
+    foreach ($merge as $row) {
+      $this->step('  ' . implode(' | ', $row));
+    }
+    $this->assertCount(1, $merge);
+    $this->assertSame(['hash', 'fast_forward', 'conflicts', 'message'], array_keys($merge[0]));
+    $this->assertSame('0', (string) $merge[0]['conflicts']);
+    $this->assertSame('merge successful', $merge[0]['message']);
     $this->assertSame('Fork You', $this->page($nid)->label());
-    $this->step('main now reads: "' . $this->page($nid)->label() . '"');
+    $this->step("$base now reads: \"" . $this->page($nid)->label() . '"');
 
-    // A second edit is discarded by deleting its branch: main keeps its value.
+    // A second edit is discarded by deleting its branch: the base keeps its
+    // value, and the discarded commit is not in the base's history.
     $discard = $this->branch('discard');
     $this->checkout($discard);
     $this->page($nid)->setTitle('Thrown away')->save();
     $this->step('Edited the page on the branch: "Thrown away"');
-    $this->commit('Edit that will be discarded');
-    $this->checkout('main');
+    $discarded = $this->commit('Edit that will be discarded');
+    $this->assertSame('Thrown away', $this->page($nid)->label());
+    $this->checkout($base);
     $this->connection->query("CALL DOLT_BRANCH('-D', :branch)", [':branch' => $discard]);
     $this->step("> CALL DOLT_BRANCH('-D', '$discard')");
+    $this->assertSame('0', (string) $this->connection->query('SELECT COUNT(*) FROM [dolt_branches] WHERE [name] = :branch', [':branch' => $discard])->fetchField());
+    $this->assertSame('0', (string) $this->connection->query('SELECT COUNT(*) FROM [dolt_log] WHERE [commit_hash] = :hash', [':hash' => $discarded])->fetchField());
     $this->assertSame('Fork You', $this->page($nid)->label());
-    $this->step('main still reads: "' . $this->page($nid)->label() . '" (discard proven)');
+    $this->step("$base still reads: \"" . $this->page($nid)->label() . "\"; $discard is gone and commit $discarded is not in the log of $base");
+
+    // The server's main branch never moved.
+    $this->assertSame($main_head, (string) $this->connection->query("SELECT HASHOF('main')")->fetchField());
+    $this->step("main is still at $main_head");
   }
 
 }
