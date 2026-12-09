@@ -161,6 +161,7 @@ jobs:
       - name: Run PHPUnit
         env:
           SIMPLETEST_BASE_URL: http://localhost
+          DOLT_STAGE_DEMO_TRANSCRIPT: ${{ runner.temp }}/stage-demo-transcript.txt
         run: |
           mkdir -p core/sites/simpletest sites/simpletest
           junit="junit-${{ matrix.db }}-${{ matrix.group }}.xml"
@@ -181,4 +182,5 @@ jobs:
           path: |
             junit-*.xml
             ${{ runner.temp }}/dolt-server.log
+            ${{ runner.temp }}/stage-demo-transcript.txt
           retention-days: 14
