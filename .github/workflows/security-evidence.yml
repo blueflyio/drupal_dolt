@@ -1,0 +1,34 @@
+# Security scanner evidence for the dolt fork, via the shared devops_components actions
+# vendored at .forgejo/ci-lib (see VENDORED). No scan logic lives in this repo.
+name: Security evidence
+on:
+  pull_request:
+  push:
+    branches: [feature/dolt-core]
+permissions:
+  contents: read
+jobs:
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The fork's own commits on top of upstream core, not all of core's history.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 30
+      - uses: ./.forgejo/ci-lib/gitleaks
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gitleaks
+          path: reports/
+  sbom:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.forgejo/ci-lib/sbom
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: reports/

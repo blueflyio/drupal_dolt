@@ -1,0 +1,29 @@
+# Private composite action (devops_components, forgejo/actions). Never published: each repo
+# vendors this directory with git subtree at .forgejo/ci-lib and calls it by local path,
+# `uses: ./.forgejo/ci-lib/sbom`. Same image, same CLI and same rule file as the GitLab
+# component templates/sbom; only this wrapper differs.
+# Upstream: https://github.com/CycloneDX/cdxgen (cdxgen -r: CycloneDX SBOM from lockfiles;
+# cdx-audit --direct-bom-audit: rule gate over that SBOM, exit 3 on a finding at/above
+# --fail-severity). Rule schema: docs/BOM_AUDIT.md "Writing custom rules".
+name: sbom
+description: CycloneDX SBOM (cdxgen) plus the dependency deny gate (cdx-audit) over it.
+inputs:
+  fail_severity:
+    description: Fail at or above this rule severity (low, medium, high, critical).
+    default: high
+runs:
+  using: composite
+  steps:
+    - name: reports dir
+      shell: bash
+      run: mkdir -p "${{ github.workspace }}/reports"
+    - name: cdxgen sbom
+      uses: docker://ghcr.io/cdxgen/cdxgen:13.9.0@sha256:cb32b0635b85f631000fa57b3eff38b9e022c2c2d1edd993ba1f8e8c8a8690e2
+      with:
+        entrypoint: cdxgen
+        args: -r --no-install-deps -o ${{ github.workspace }}/reports/sbom.cdx.json ${{ github.workspace }}
+    - name: dependency deny gate
+      uses: docker://ghcr.io/cdxgen/cdxgen:13.9.0@sha256:cb32b0635b85f631000fa57b3eff38b9e022c2c2d1edd993ba1f8e8c8a8690e2
+      with:
+        entrypoint: cdx-audit
+        args: --bom ${{ github.workspace }}/reports/sbom.cdx.json --direct-bom-audit --offline --no-ai-provenance --rules-dir ${{ github.action_path }}/rules --categories dependency-deny --fail-severity ${{ inputs.fail_severity }}

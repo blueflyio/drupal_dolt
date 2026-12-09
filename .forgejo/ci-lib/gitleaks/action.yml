@@ -1,0 +1,18 @@
+# Private composite action (gitlab_components, forgejo/actions). Never published: each repo
+# vendors this directory with git subtree at .forgejo/ci-lib and calls it by local path,
+# `uses: ./.forgejo/ci-lib/gitleaks`. Forgejo only resolves cross-repo reusable workflows from
+# public repos; local paths have no such limit.
+# The scan source and report path are github.workspace, the checkout the caller made, not the
+# container's working directory.
+name: gitleaks
+description: Secret scan of the full git history with upstream gitleaks; fails on any finding.
+runs:
+  using: composite
+  steps:
+    - name: reports dir
+      shell: bash
+      run: mkdir -p "${{ github.workspace }}/reports"
+    - name: gitleaks git
+      uses: docker://ghcr.io/gitleaks/gitleaks:v8.28.0 # pin by digest once mirrored
+      with:
+        args: git --redact --exit-code 1 --report-format junit --report-path ${{ github.workspace }}/reports/gitleaks.xml ${{ github.workspace }}
