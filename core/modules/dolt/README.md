@@ -171,6 +171,41 @@ The version control service in this module speaks Dolt's MySQL dialect
 (`CALL DOLT_*`); DoltLite and Doltgres expose the same operations as
 functions (`SELECT dolt_commit(...)`), so a port is mostly the call syntax.
 
+## Stage demo: fork, review, merge or discard
+
+A five-minute walk-through of branch, edit, diff and merge or discard, using
+only Dolt's own procedures and system tables. It runs on disposable data and
+never touches a real site's content.
+
+Rehearse it as a test, against any Dolt server (`SIMPLETEST_DB` as above):
+
+```
+vendor/bin/phpunit -c core --filter testStageDemo core/modules/dolt/tests/src/Kernel/dolt/ForkYouStageDemoTest.php
+```
+
+The test creates a prefixed table through the Schema API, so it is removed
+with the test environment. Each step below is one assertion in that test.
+
+On stage, the same steps in the `dolt` CLI on a throwaway database (create a
+new empty directory, run `dolt init` in it and delete the directory after):
+
+1. Baseline: create `fork_you_page`, insert `Hello DrupalCon`, then
+   `CALL DOLT_ADD('-A'); CALL DOLT_COMMIT('-m', 'Demo baseline');`.
+2. Fork: `CALL DOLT_BRANCH('agent');`
+3. Edit on the branch: `CALL DOLT_CHECKOUT('agent');`, update the title to
+   `Fork You` and commit. Main still reads `Hello DrupalCon`.
+4. Review one diff:
+   `SELECT diff_type, from_title, to_title FROM DOLT_DIFF('main', 'agent', 'fork_you_page');`
+5. Merge: `CALL DOLT_MERGE('agent', '--no-ff', '-m', 'Merge the agent edit');`
+   Main now reads `Fork You`.
+6. Discard: branch `discard`, edit and commit there, then
+   `CALL DOLT_BRANCH('-D', 'discard');`. Main keeps `Fork You`.
+7. Time travel: `SELECT title FROM fork_you_page AS OF 'HEAD~1' WHERE id = 1;`
+   reads `Hello DrupalCon` from before the merge.
+
+`tests/fixtures/stage-demo-rehearsal.txt` is a recorded rehearsal of these
+steps (Dolt 2.8.0), to show if the live run cannot be done.
+
 ## Demo: an event landing page, built by an agent on a branch
 
 A documented manual run (no scripts). It needs a site on the dolt driver
