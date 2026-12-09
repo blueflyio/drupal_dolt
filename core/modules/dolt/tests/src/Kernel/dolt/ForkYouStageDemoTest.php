@@ -6,6 +6,7 @@ namespace Drupal\Tests\dolt\Kernel\dolt;
 
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Database\Database;
+use Drupal\Core\Database\Statement\FetchAs;
 use Drupal\KernelTests\Core\Database\DriverSpecificKernelTestBase;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -99,7 +100,7 @@ class ForkYouStageDemoTest extends DriverSpecificKernelTestBase {
 
     // One diff shows exactly the reviewed change.
     $table = $this->connection->getPrefix() . 'fork_you_page';
-    $diff = $this->connection->query("SELECT [diff_type], [from_title], [to_title] FROM DOLT_DIFF('main', :branch, :table)", [':branch' => $branch, ':table' => $table])->fetchAll(\PDO::FETCH_ASSOC);
+    $diff = $this->connection->query("SELECT [diff_type], [from_title], [to_title] FROM DOLT_DIFF('main', :branch, :table)", [':branch' => $branch, ':table' => $table])->fetchAll(FetchAs::Associative);
     $this->assertSame([['diff_type' => 'modified', 'from_title' => 'Hello DrupalCon', 'to_title' => 'Fork You']], $diff);
 
     // Merge it into main.
