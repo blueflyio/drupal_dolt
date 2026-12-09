@@ -29,6 +29,11 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  # Throwaway credentials for the local CI service containers only (127.0.0.1,
+  # destroyed with the runner). Not secrets; kept here so no connection string
+  # carries a literal password.
+  CI_MYSQL_ROOT_PASSWORD: root
+  CI_DOLTGRES_PASSWORD: password
   DOLT_VERSION: v2.8.0
   DOLTLITE_VERSION: 0.51.18
   DOLTGRES_IMAGE: dolthub/doltgresql:latest
@@ -89,6 +94,7 @@ jobs:
       mysql:
         image: mysql:8.4
         env:
+          # Service containers cannot read the workflow env context; keep in step with CI_MYSQL_ROOT_PASSWORD.
           MYSQL_ROOT_PASSWORD: root
           MYSQL_DATABASE: drupal
         ports: [ '3306:3306' ]
@@ -100,6 +106,8 @@ jobs:
           php-version: '8.3'
           extensions: pdo_mysql, pdo_sqlite, pdo_pgsql, gd
           coverage: none
+          # Core's Database tests expect AssertionError; setup-php defaults to zend.assertions=-1.
+          ini-values: zend.assertions=1
       - run: composer install --no-interaction --no-progress
       - name: Fetch stock Dolt
         if: matrix.db == 'dolt-stock'
@@ -138,13 +146,13 @@ jobs:
       - name: Start Doltgres
         if: matrix.db == 'doltgres'
         run: |
-          docker run -d --name doltgres -e DOLTGRES_PASSWORD=password -p 5432:5432 "$DOLTGRES_IMAGE"
-          for i in $(seq 1 90); do php -r 'new PDO("pgsql:host=127.0.0.1;port=5432;dbname=postgres","postgres","password");' 2>/dev/null && break; sleep 1; done
-          php -r '$p = new PDO("pgsql:host=127.0.0.1;port=5432;dbname=postgres","postgres","password"); echo $p->query("SELECT version()")->fetchColumn(), PHP_EOL; $p->exec("CREATE DATABASE drupal");'
-          echo "SIMPLETEST_DB=pgsql://postgres:password@127.0.0.1:5432/drupal" >> "$GITHUB_ENV"
+          docker run -d --name doltgres -e DOLTGRES_PASSWORD="$CI_DOLTGRES_PASSWORD" -p 5432:5432 "$DOLTGRES_IMAGE"
+          for i in $(seq 1 90); do php -r 'new PDO("pgsql:host=127.0.0.1;port=5432;dbname=postgres","postgres",getenv("CI_DOLTGRES_PASSWORD"));' 2>/dev/null && break; sleep 1; done
+          php -r '$p = new PDO("pgsql:host=127.0.0.1;port=5432;dbname=postgres","postgres",getenv("CI_DOLTGRES_PASSWORD")); echo $p->query("SELECT version()")->fetchColumn(), PHP_EOL; $p->exec("CREATE DATABASE drupal");'
+          echo "SIMPLETEST_DB=pgsql://postgres:${CI_DOLTGRES_PASSWORD}@127.0.0.1:5432/drupal" >> "$GITHUB_ENV"
       - name: Use MySQL
         if: matrix.db == 'mysql'
-        run: echo "SIMPLETEST_DB=mysql://root:root@127.0.0.1:3306/drupal" >> "$GITHUB_ENV"
+        run: echo "SIMPLETEST_DB=mysql://root:${CI_MYSQL_ROOT_PASSWORD}@127.0.0.1:3306/drupal" >> "$GITHUB_ENV"
       - name: Run PHPUnit
         env:
           SIMPLETEST_BASE_URL: http://localhost
