@@ -85,6 +85,13 @@ jobs:
         exclude:
           - { db: doltlite, group: dolt }
           - { db: doltgres, group: dolt }
+        include:
+          # One focused schema case (nullable column, NULL default) on each MySQL-compatible engine.
+          - { db: mysql, group: focused }
+          - { db: dolt-patched, group: focused }
+          - { db: dolt-stock, group: focused }
+          # Site on MySQL with Dolt as a second named connection.
+          - { db: mysql, group: dolt-secondary }
     services:
       mysql:
         image: mysql:8.4
@@ -100,6 +107,8 @@ jobs:
           php-version: '8.3'
           extensions: pdo_mysql, pdo_sqlite, pdo_pgsql, gd
           coverage: none
+          # Core's Database tests expect AssertionError; setup-php defaults to zend.assertions=-1.
+          ini-values: zend.assertions=1
       - run: composer install --no-interaction --no-progress
       - name: Fetch stock Dolt
         if: matrix.db == 'dolt-stock'
@@ -108,13 +117,13 @@ jobs:
           curl -fsSL "https://github.com/dolthub/dolt/releases/download/$DOLT_VERSION/dolt-linux-amd64.tar.gz" | tar xz
           mv dolt-linux-amd64/bin/dolt dolt-bin/dolt
       - name: Fetch patched Dolt
-        if: matrix.db == 'dolt-patched'
+        if: matrix.db == 'dolt-patched' || matrix.group == 'dolt-secondary'
         uses: actions/download-artifact@v4
         with:
           name: dolt-patched
           path: dolt-bin
       - name: Start Dolt sql-server
-        if: startsWith(matrix.db, 'dolt-')
+        if: startsWith(matrix.db, 'dolt-') || matrix.group == 'dolt-secondary'
         run: |
           chmod +x dolt-bin/dolt
           sudo install dolt-bin/dolt /usr/local/bin/dolt
@@ -124,7 +133,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/dolt/drupal" && (cd "$RUNNER_TEMP/dolt/drupal" && dolt init)
           (cd "$RUNNER_TEMP/dolt" && nohup dolt sql-server --host 127.0.0.1 --port 3307 > "$RUNNER_TEMP/dolt-server.log" 2>&1 &)
           for i in $(seq 1 60); do php -r 'new PDO("mysql:host=127.0.0.1;port=3307;dbname=drupal","root","");' 2>/dev/null && break; sleep 1; done
-          echo "SIMPLETEST_DB=dolt://root@127.0.0.1:3307/drupal?module=dolt" >> "$GITHUB_ENV"
+          if [ "${{ matrix.group }}" = dolt-secondary ]; then var=DOLT_SECONDARY_DB; else var=SIMPLETEST_DB; fi
+          echo "$var=dolt://root@127.0.0.1:3307/drupal?module=dolt" >> "$GITHUB_ENV"
       - name: Use DoltLite in place of libsqlite3
         if: matrix.db == 'doltlite'
         run: |
@@ -150,7 +160,13 @@ jobs:
           SIMPLETEST_BASE_URL: http://localhost
         run: |
           mkdir -p core/sites/simpletest sites/simpletest
-          vendor/bin/phpunit -c core --testsuite kernel --group "${{ matrix.group }}" --log-junit "junit-${{ matrix.db }}-${{ matrix.group }}.xml"
+          junit="junit-${{ matrix.db }}-${{ matrix.group }}.xml"
+          case "${{ matrix.group }}/${{ matrix.db }}" in
+            focused/mysql) vendor/bin/phpunit -c core --filter testNullableFieldWithNullDefault --log-junit "$junit" core/modules/mysql/tests/src/Kernel/mysql/SchemaTest.php ;;
+            focused/*) vendor/bin/phpunit -c core --filter testNullableFieldWithNullDefault --log-junit "$junit" core/modules/dolt/tests/src/Kernel/dolt/SchemaTest.php ;;
+            dolt-secondary/*) vendor/bin/phpunit -c core --log-junit "$junit" core/modules/dolt/tests/src/Kernel/SecondaryConnectionTest.php ;;
+            *) vendor/bin/phpunit -c core --testsuite kernel --group "${{ matrix.group }}" --log-junit "$junit" ;;
+          esac
       - name: Summarize
         if: always()
         run: |
