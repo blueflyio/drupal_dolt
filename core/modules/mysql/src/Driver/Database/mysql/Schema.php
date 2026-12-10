@@ -195,7 +195,7 @@ class Schema extends DatabaseSchema {
       $sql .= ' DEFAULT ' . $this->escapeDefaultValue($spec['default']);
     }
 
-    if (empty($spec['not null']) && !isset($spec['default']) && !isset($spec['generated'])) {
+    if (empty($spec['not null']) && !array_key_exists('default', $spec) && !isset($spec['generated'])) {
       $sql .= ' DEFAULT NULL';
     }
 
