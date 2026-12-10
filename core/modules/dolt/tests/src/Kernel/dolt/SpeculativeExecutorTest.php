@@ -20,6 +20,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[RunTestsInSeparateProcesses]
 class SpeculativeExecutorTest extends DriverSpecificKernelTestBase {
 
+  use RestoresDoltMainTrait;
+
   /**
    * {@inheritdoc}
    */
@@ -65,15 +67,14 @@ class SpeculativeExecutorTest extends DriverSpecificKernelTestBase {
    * {@inheritdoc}
    */
   protected function tearDown(): void {
-    // setUp() skips early on other drivers, before $vc is set.
-    if (isset($this->vc)) {
-      foreach (array_keys($this->vc->branches()) as $branch) {
-        if (preg_match('/^(trace|session)-/', $branch)) {
-          $this->vc->deleteBranch($branch);
-        }
-      }
+    // Also runs when setUp() or the test failed. Nothing is recorded on other
+    // drivers, which are skipped before the kernel boots.
+    try {
+      $this->restoreDoltMain();
     }
-    parent::tearDown();
+    finally {
+      parent::tearDown();
+    }
   }
 
   /**

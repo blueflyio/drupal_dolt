@@ -18,6 +18,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[RunTestsInSeparateProcesses]
 class WorkspaceBranchesTest extends DriverSpecificKernelTestBase {
 
+  use RestoresDoltMainTrait;
+
   /**
    * {@inheritdoc}
    */
@@ -43,16 +45,14 @@ class WorkspaceBranchesTest extends DriverSpecificKernelTestBase {
    * {@inheritdoc}
    */
   protected function tearDown(): void {
-    // setUp() skips early on other drivers, before the service is set.
-    if (isset($this->workspaces)) {
-      $vc = $this->container->get('dolt.version_control');
-      foreach (array_keys($vc->branches()) as $branch) {
-        if (str_starts_with($branch, 'ws-' . $this->databasePrefix)) {
-          $vc->deleteBranch($branch);
-        }
-      }
+    // Also runs when setUp() or the test failed. Nothing is recorded on other
+    // drivers, which are skipped before the kernel boots.
+    try {
+      $this->restoreDoltMain();
     }
-    parent::tearDown();
+    finally {
+      parent::tearDown();
+    }
   }
 
   /**

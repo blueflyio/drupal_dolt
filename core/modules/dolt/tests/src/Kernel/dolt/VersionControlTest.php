@@ -19,6 +19,8 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[RunTestsInSeparateProcesses]
 class VersionControlTest extends DriverSpecificKernelTestBase {
 
+  use RestoresDoltMainTrait;
+
   /**
    * {@inheritdoc}
    */
@@ -58,16 +60,14 @@ class VersionControlTest extends DriverSpecificKernelTestBase {
    * {@inheritdoc}
    */
   protected function tearDown(): void {
-    // setUp() skips early on other drivers, before $vc is set.
-    foreach (isset($this->vc) ? $this->branches : [] as $branch) {
-      try {
-        $this->vc->deleteBranch($branch);
-      }
-      catch (\Exception) {
-        // Already deleted by the test.
-      }
+    // Also runs when setUp() or the test failed. Nothing is recorded on other
+    // drivers, which are skipped before the kernel boots.
+    try {
+      $this->restoreDoltMain();
     }
-    parent::tearDown();
+    finally {
+      parent::tearDown();
+    }
   }
 
   /**
