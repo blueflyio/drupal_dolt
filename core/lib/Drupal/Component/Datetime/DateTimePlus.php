@@ -386,7 +386,7 @@ class DateTimePlus implements \Stringable {
    */
   protected function prepareTimezone($timezone) {
     // If the input timezone is a valid timezone object, use it.
-    if ($timezone instanceof \DateTimezone) {
+    if ($timezone instanceof \DateTimeZone) {
       $timezone_adjusted = $timezone;
     }
 
@@ -397,7 +397,7 @@ class DateTimePlus implements \Stringable {
 
     // Default to the system timezone when not explicitly provided.
     // If the system timezone is missing, use 'UTC'.
-    if (empty($timezone_adjusted) || !$timezone_adjusted instanceof \DateTimezone) {
+    if (empty($timezone_adjusted) || !$timezone_adjusted instanceof \DateTimeZone) {
       $system_timezone = date_default_timezone_get();
       $timezone_name = !empty($system_timezone) ? $system_timezone : 'UTC';
       $timezone_adjusted = new \DateTimeZone($timezone_name);
@@ -405,22 +405,6 @@ class DateTimePlus implements \Stringable {
 
     // We are finally certain that we have a usable timezone.
     return $timezone_adjusted;
-  }
-
-  /**
-   * Prepares the input format value.
-   *
-   * Changes the input format before trying to use it, if necessary.
-   * Can be overridden to handle special cases.
-   *
-   * @param string $format
-   *   A PHP format string.
-   *
-   * @return string
-   *   The massaged PHP format string.
-   */
-  protected function prepareFormat($format) {
-    return $format;
   }
 
   /**
@@ -683,7 +667,7 @@ class DateTimePlus implements \Stringable {
    *   The string representation.
    */
   public function __toString(): string {
-    return (string) $this->render();
+    return $this->render();
   }
 
 }

@@ -9,6 +9,7 @@ use Drupal\entity_test\EntityTestHelper;
 use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\field_test\FieldTestHelper;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -19,6 +20,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('field')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class FieldAttachStorageTest extends FieldKernelTestBase {
 
   /**
@@ -308,8 +310,9 @@ class FieldAttachStorageTest extends FieldKernelTestBase {
     EntityTestHelper::createBundle($new_bundle, NULL, $entity_type);
 
     // Add a field to that bundle.
-    $this->fieldTestData->field_definition['bundle'] = $new_bundle;
-    FieldConfig::create($this->fieldTestData->field_definition)->save();
+    $field_definition = $this->fieldTestData->field_definition;
+    $field_definition['bundle'] = $new_bundle;
+    FieldConfig::create($field_definition)->save();
 
     // Save an entity with data in the field.
     $entity = $this->container->get('entity_type.manager')
@@ -335,8 +338,9 @@ class FieldAttachStorageTest extends FieldKernelTestBase {
     EntityTestHelper::createBundle($new_bundle, NULL, $entity_type);
 
     // Add a field to that bundle.
-    $this->fieldTestData->field_definition['bundle'] = $new_bundle;
-    FieldConfig::create($this->fieldTestData->field_definition)->save();
+    $field_definition = $this->fieldTestData->field_definition;
+    $field_definition['bundle'] = $new_bundle;
+    FieldConfig::create($field_definition)->save();
 
     // Create a second field for the test bundle.
     $field_name = $this->randomMachineName() . '_field_name';

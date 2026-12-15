@@ -1,4 +1,4 @@
-# cspell:ignore codequality Micheh micheh webide testdox updatedb stylelintrc fastzip phpcscache Ksection drupaltestbot drupaltestbotpw Dwebdriver logfile XVFB pipefail
+# cspell:ignore codequality Micheh micheh webide testdox updatedb fastzip phpcscache Ksection drupaltestbot drupaltestbotpw Dwebdriver logfile pipefail
 
 ################
 # Drupal GitLabCI template.
@@ -128,8 +128,10 @@ default:
   needs:
     - job: '🧹 PHP Coding standards (PHPCS)'
       optional: true
+      artifacts: false
     - job: '🧹 PHP Static Analysis (phpstan)'
       optional: true
+      artifacts: false
     - job: '📦 Composer'
       optional: true
 
@@ -185,11 +187,12 @@ default:
       CACHE_URL=https://git.drupalcode.org/api/v4/projects/project%2Fdrupal/jobs/artifacts/${CI_MERGE_REQUEST_TARGET_BRANCH_NAME}${CI_COMMIT_BRANCH}/raw/${CACHE_FILE}?job=Write%20lint%20caches
     fi
   # Get the cache file from the artifacts of the latest successful job from the
-  # target branch. Allow the job to proceed and pass if the file doesn't exist.
+  # target branch, unless an earlier job in this pipeline already produced it.
+  # Allow the job to proceed and pass if the file doesn't exist.
   # Daily pipelines skip the download so the lint jobs do a full run and the
   # caches are rebuilt from scratch.
   - |
-    if [[ "$DAILY_TEST" != "1" ]]; then
+    if [[ "$DAILY_TEST" != "1" && ! -f "$CACHE_FILE" ]]; then
       echo Downloading $CACHE_URL
       curl --fail --location --create-dirs --output $CACHE_FILE "$CACHE_URL" || true
     fi
@@ -281,8 +284,8 @@ default:
 
 '📦 Composer':
   stage: 🪄 Lint
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "parent_pipeline"
+  variables:
+    KUBERNETES_CPU_REQUEST: "1"
   needs: []
   script:
     - *composer-setup
@@ -327,7 +330,7 @@ default:
 
 '⚙️️ PHPUnit Kernel':
   <<: [ *with-composer, *test-setup ]
-  parallel: 4
+  parallel: 3
   variables:
     TESTSUITE: kernel
     KUBERNETES_CPU_REQUEST: "12"
@@ -610,44 +613,6 @@ default:
 # Lint Jobs
 ################
 
-# Download the cache artifacts from the previous pipeline run to work around
-# https://gitlab.com/gitlab-org/gitlab/-/issues/458828 due to performance
-# testing. Note that this job must come before the lint jobs that create the
-# updated cache files. This ensures that their updated artifacts are used in the
-# 'Write lint caches' job.
-'Lint cache download':
-  stage: 🪄 Lint
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "parent_pipeline"
-      when: never
-    - if: $CI_PIPELINE_SOURCE == "push" && $CI_PROJECT_ROOT_NAMESPACE == "project"
-    - if: ($CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_LABELS =~ /Test lint cache warming/)
-    - if: $PERFORMANCE_TEST == "1"
-  script:
-    - CACHE_FILE=core/phpstan-tmp/resultCache.php
-    - *download-cache
-    - CACHE_FILE=core/.cspellcache
-    - *download-cache
-    - CACHE_FILE=core/.eslintcache
-    - *download-cache
-    - CACHE_FILE=core/.stylelintcache
-    - *download-cache
-    - CACHE_FILE=core/.phpcscache
-    - *download-cache
-    - CACHE_FILE=core/.twigcsfixercache
-    - *download-cache
-    - CACHE_FILE=vendor.tar.gz
-    - *download-cache
-  artifacts:
-    paths:
-      - core/phpstan-tmp/resultCache.php
-      - core/.cspellcache
-      - core/.eslintcache
-      - core/.stylelintcache
-      - core/.phpcscache
-      - core/.twigcsfixercache
-      - vendor.tar.gz
-
 '🧹 PHP Static Analysis (phpstan)':
   <<: [ *default-job-settings-lint ]
   stage: 🪄 Lint
@@ -705,6 +670,7 @@ default:
     - if: $CI_PIPELINE_SOURCE == "parent_pipeline"
       when: never
     - if: $CI_PIPELINE_SOURCE == "push" && $CI_PROJECT_ROOT_NAMESPACE == "project" && $CI_COMMIT_BRANCH == "main"
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $CI_PROJECT_ROOT_NAMESPACE == "project" && $DAILY_TEST == "1" && $CI_COMMIT_BRANCH == "main"
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
   variables:
     KUBERNETES_CPU_REQUEST: "1"
@@ -744,9 +710,6 @@ default:
     expire_in: 1 week
     expose_as: 'web-vendor'
     paths:
-      - vendor/
-      - composer.lock
-      - composer/Metapackage/
       - $_ARTIFACTS_DIR
       - core/.phpcscache
 
@@ -978,8 +941,8 @@ default:
     PHPUNIT_FAIL_ON_PHPUNIT_DEPRECATION: true
   before_script:
     - *composer-setup
-    - mkdir -p ./sites/simpletest ./sites/default/files ./build/logs/junit /var/www/.composer
-    - chown -R www-data:www-data ./sites ./build/logs/junit ./vendor /var/www/
+    - mkdir -p ./sites/simpletest ./sites/default/files ./build/logs/junit /var/www/.composer /var/cache/opcache-cli
+    - chown -R www-data:www-data ./sites ./build/logs/junit ./vendor /var/www/ /var/cache/opcache-cli
   script:
     - export EXIT_CODE=0
     - sudo -u www-data -E -H php ./core/scripts/run-tests.sh --color --keep-results --types "unit" --concurrency "$CONCURRENCY" --repeat "1" --verbose --non-html --all || EXIT_CODE=$?
@@ -1068,7 +1031,7 @@ default:
     - if: $PERFORMANCE_TEST != "1"
       changes:
         - core/tests/PHPStan/**/*
-        - composer/Metapackage/PinnedDevDependencies/composer.json
+        - composer/Metapackage/DevDependencies/composer.json
     - when: manual
       allow_failure: true
   script:
@@ -1095,9 +1058,29 @@ default:
     - if: $PERFORMANCE_TEST == "1"
   stage: ⚡️ Tests
   script:
+    # Lint jobs that did not run in this pipeline, such as in performance
+    # pipelines or through rules:changes, leave no cache file. Carry the previous
+    # one forward, because GitLab only keeps artifacts from jobs in the latest
+    # pipeline: https://gitlab.com/gitlab-org/gitlab/-/issues/458828
+    - CACHE_FILE=core/phpstan-tmp/resultCache.php
+    - *download-cache
+    - CACHE_FILE=core/.cspellcache
+    - *download-cache
+    - CACHE_FILE=core/.eslintcache
+    - *download-cache
+    - CACHE_FILE=core/.stylelintcache
+    - *download-cache
+    - CACHE_FILE=core/.phpcscache
+    - *download-cache
+    - CACHE_FILE=core/.twigcsfixercache
+    - *download-cache
+    - if [ -d vendor ]; then tar -czf vendor.tar.gz vendor; fi
+    - CACHE_FILE=vendor.tar.gz
+    - *download-cache
     # Exit with an error if any of the lint cache files do not exist.
     - if [ ! -f core/phpstan-tmp/resultCache.php ]; then exit 1; fi
-    # cspell only runs on pushes to main and MRs targeting main.
+    # cspell only runs on pushes to main, scheduled pipelines on main and MRs
+    # targeting main.
     - |
       if [ "$CI_COMMIT_BRANCH" = "main" ] || [ "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME" = "main" ]; then
         if [ ! -f core/.cspellcache ]; then exit 1; fi
@@ -1106,9 +1089,6 @@ default:
     - if [ ! -f core/.stylelintcache ]; then exit 1; fi
     - if [ ! -f core/.phpcscache ]; then exit 1; fi
     - if [ ! -f core/.twigcsfixercache ]; then exit 1; fi
-    # Performance pipelines run no lint jobs, so there is no vendor directory;
-    # keep the tarball passed through by 'Lint cache download' instead.
-    - if [ -d vendor ]; then tar -czf vendor.tar.gz vendor; fi
     - if [ ! -f vendor.tar.gz ]; then exit 1; fi
   artifacts:
     paths:

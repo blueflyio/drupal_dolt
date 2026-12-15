@@ -112,13 +112,13 @@ class ErrorHandlerTest extends BrowserTestBase {
     $message = \Drupal::database()->prepareStatement((string) $select, [])->getQueryString();
     $message = str_replace(["\r", "\n"], ' ', $message);
     $error_pdo_exception = [
-      '%type' => 'DatabaseExceptionWrapper',
+      '%type' => 'SchemaTableDoesNotExistException',
       '@message' => $message,
       '%function' => 'Drupal\error_test\Controller\ErrorTestController->triggerPDOException()',
       '%line' => 64,
       '%file' => $this->getModulePath('error_test') . '/error_test.module',
     ];
-    $error_renderer_exception = '<em class="placeholder">Exception</em>: This is an exception that occurs during rendering in <em class="placeholder">Drupal\error_test\Controller\ErrorTestController-&gt;{closure:Drupal\error_test\Controller\ErrorTestController::triggerRendererException():104}()</em> (line';
+    $error_renderer_exception = '<em class="placeholder">Exception</em>: This is an exception that occurs during rendering in <em class="placeholder">Drupal\error_test\Controller\ErrorTestController-&gt;{closure:Drupal\error_test\Controller\ErrorTestController::triggerRendererException():98}()</em> (line';
     $this->drupalGet('error-test/trigger-exception');
     $this->assertSession()->statusCodeEquals(500);
     $this->assertSession()->responseContains($error_exception);

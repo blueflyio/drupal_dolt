@@ -10,6 +10,7 @@ use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\jsonapi\Context\FieldResolver;
 use Drupal\Tests\jsonapi\Kernel\JsonapiKernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -23,6 +24,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversClass(FieldResolver::class)]
 #[Group('jsonapi')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class FieldResolverTest extends JsonapiKernelTestBase {
 
   /**
@@ -93,7 +95,7 @@ class FieldResolverTest extends JsonapiKernelTestBase {
   /**
    * Tests resolve internal include path.
    *
-   * @legacy-covers ::resolveInternalEntityQueryPath
+   * @see ::resolveInternalEntityQueryPath
    */
   #[DataProvider('resolveInternalIncludePathProvider')]
   public function testResolveInternalIncludePath(array $expect, string $external_path, $entity_type_id = 'entity_test_with_bundle', $bundle = 'bundle1'): void {

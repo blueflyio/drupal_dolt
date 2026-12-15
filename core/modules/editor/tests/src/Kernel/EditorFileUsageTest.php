@@ -13,6 +13,7 @@ use Drupal\filter\Entity\FilterFormat;
 use Drupal\KernelTests\Core\Entity\EntityKernelTestBase;
 use Drupal\node\Entity\Node;
 use Drupal\Tests\node\Traits\ContentTypeCreationTrait;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -21,6 +22,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('editor')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class EditorFileUsageTest extends EntityKernelTestBase {
 
   use ContentTypeCreationTrait;
@@ -168,7 +170,7 @@ class EditorFileUsageTest extends EntityKernelTestBase {
 
     // Test editor_entity_insert(): increment.
     $this->createUser();
-    $node = $node = Node::create([
+    $node = Node::create([
       'type' => 'page',
       'title' => 'test',
       'body' => $body,

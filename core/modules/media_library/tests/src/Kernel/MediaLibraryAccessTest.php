@@ -14,6 +14,7 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\media_library\MediaLibraryState;
 use Drupal\Tests\media\Traits\MediaTypeCreationTrait;
 use Drupal\Tests\user\Traits\UserCreationTrait;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\views\Views;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -24,6 +25,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('media_library')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class MediaLibraryAccessTest extends KernelTestBase {
 
   use UserCreationTrait;
@@ -141,7 +143,7 @@ class MediaLibraryAccessTest extends KernelTestBase {
    * @param bool $can_use_format
    *   Whether the logged in user is allowed to use the text format.
    *
-   * @legacy-covers \Drupal\media_library\MediaLibraryEditorOpener::checkAccess
+   * @see \Drupal\media_library\MediaLibraryEditorOpener::checkAccess
    */
   #[DataProvider('editorOpenerAccessProvider')]
   public function testEditorOpenerAccess(bool $media_embed_enabled, bool $can_use_format): void {

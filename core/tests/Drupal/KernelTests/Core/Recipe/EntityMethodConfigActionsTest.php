@@ -13,6 +13,7 @@ use Drupal\Core\Extension\ThemeInstallerInterface;
 use Drupal\entity_test\Entity\EntityTestBundle;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\block\Traits\BlockCreationTrait;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -22,6 +23,7 @@ use PHPUnit\Framework\Attributes\TestWith;
  */
 #[Group('Recipe')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class EntityMethodConfigActionsTest extends KernelTestBase {
 
   use BlockCreationTrait;
@@ -57,7 +59,7 @@ class EntityMethodConfigActionsTest extends KernelTestBase {
   /**
    * Tests set single third party setting.
    *
-   * @legacy-covers \Drupal\Core\Config\Entity\ConfigEntityBase::getThirdPartySetting
+   * @see \Drupal\Core\Config\Entity\ConfigEntityBase::getThirdPartySetting
    */
   public function testSetSingleThirdPartySetting(): void {
     $this->configActionManager->applyAction(

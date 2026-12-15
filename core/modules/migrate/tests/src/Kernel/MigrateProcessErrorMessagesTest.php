@@ -12,6 +12,7 @@ use Drupal\migrate\Plugin\MigrateIdMapInterface;
 use Drupal\migrate\Plugin\MigratePluginManagerInterface;
 use Drupal\migrate\Plugin\MigrateProcessInterface;
 use Drupal\migrate\Plugin\MigrationInterface;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Prophecy\Argument;
@@ -22,6 +23,7 @@ use Prophecy\Prophecy\ObjectProphecy;
  */
 #[Group('migrate')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment]
 class MigrateProcessErrorMessagesTest extends MigrateTestBase {
 
   /**
@@ -34,21 +36,21 @@ class MigrateProcessErrorMessagesTest extends MigrateTestBase {
   /**
    * A mock Process Plugin Manager.
    *
-   * @var \Prophecy\Prophecy\ObjectProphecy
+   * @var \Prophecy\Prophecy\ObjectProphecy<MigratePluginManagerInterface>
    */
   protected ObjectProphecy $processPluginManager;
 
   /**
    * A mock ID Map Plugin Manager.
    *
-   * @var \Prophecy\Prophecy\ObjectProphecy
+   * @var \Prophecy\Prophecy\ObjectProphecy<MigratePluginManagerInterface>
    */
   protected ObjectProphecy $idMapPluginManager;
 
   /**
    * A mock ID Map.
    *
-   * @var \Prophecy\Prophecy\ObjectProphecy
+   * @var \Prophecy\Prophecy\ObjectProphecy<MigrateIdMapInterface>
    */
   protected ObjectProphecy $idMap;
 

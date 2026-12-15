@@ -12,6 +12,7 @@ use Drupal\Core\Test\SimpletestTestRunResultsStorage;
 use Drupal\Core\Test\TestRun;
 use Drupal\Core\Test\TestRunResultsStorageInterface;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -22,6 +23,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversClass(TestRun::class)]
 #[Group('Test')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class TestRunTest extends KernelTestBase {
 
   /**
@@ -66,9 +68,6 @@ class TestRunTest extends KernelTestBase {
     $this->assertEquals('Test\GroundControl', $test_run->getTestClass());
     $this->assertEquals(1, $this->connection->select('simpletest')->countQuery()->execute()->fetchField());
     $this->assertEquals(1, $this->connection->select('simpletest_test_id')->countQuery()->execute()->fetchField());
-
-    // Explicitly void the $test_run variable.
-    $test_run = NULL;
 
     // Test ::get.
     $test_run = TestRun::get($this->testRunResultsStorage, 1);

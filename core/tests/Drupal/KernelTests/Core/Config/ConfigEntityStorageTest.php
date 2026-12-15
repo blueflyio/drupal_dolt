@@ -6,6 +6,7 @@ namespace Drupal\KernelTests\Core\Config;
 
 use Drupal\Core\Config\ConfigDuplicateUUIDException;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -14,6 +15,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('config')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class ConfigEntityStorageTest extends KernelTestBase {
 
   /**
@@ -55,7 +57,7 @@ class ConfigEntityStorageTest extends KernelTestBase {
   /**
    * Tests the hasData() method for config entity storage.
    *
-   * @legacy-covers \Drupal\Core\Config\Entity\ConfigEntityStorage::hasData
+   * @see \Drupal\Core\Config\Entity\ConfigEntityStorage::hasData
    */
   public function testHasData(): void {
     $storage = \Drupal::entityTypeManager()->getStorage('config_test');

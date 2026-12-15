@@ -17,26 +17,18 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
 class Session implements HttpKernelInterface {
 
   /**
-   * The wrapped HTTP kernel.
-   *
-   * @var \Symfony\Component\HttpKernel\HttpKernelInterface
-   */
-  protected $httpKernel;
-
-  /**
    * Constructs a Session stack middleware object.
    *
-   * @param \Symfony\Component\HttpKernel\HttpKernelInterface $http_kernel
+   * @param \Symfony\Component\HttpKernel\HttpKernelInterface $httpKernel
    *   The decorated kernel.
    * @param \Closure $sessionClosure
    *   A closure that wraps the session service.
    */
   public function __construct(
-    HttpKernelInterface $http_kernel,
+    protected HttpKernelInterface $httpKernel,
     #[AutowireServiceClosure('session')]
     protected \Closure $sessionClosure,
   ) {
-    $this->httpKernel = $http_kernel;
   }
 
   /**
@@ -46,13 +38,13 @@ class Session implements HttpKernelInterface {
     // Initialize and start a session for web requests. Command line tools and
     // the parent site in functional tests must continue to use the ephemeral
     // session initialized and started in DrupalKernel::preHandle().
-    if ($type === self::MAIN_REQUEST && PHP_SAPI !== 'cli') {
+    if ($type === self::MAIN_REQUEST) {
       $this->initializePersistentSession($request);
     }
 
     $result = $this->httpKernel->handle($request, $type, $catch);
 
-    if ($type === self::MAIN_REQUEST && !$result instanceof ResponseKeepSessionOpenInterface && PHP_SAPI !== 'cli') {
+    if ($type === self::MAIN_REQUEST && !$result instanceof ResponseKeepSessionOpenInterface) {
       $request->getSession()->save();
     }
 

@@ -8,6 +8,7 @@ use Drupal\Core\Database\Database;
 use Drupal\Core\Test\SimpletestTestRunResultsStorage;
 use Drupal\Core\Test\TestRun;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -18,6 +19,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversClass(SimpletestTestRunResultsStorage::class)]
 #[Group('Test')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class SimpletestTestRunResultsStorageTest extends KernelTestBase {
 
   /**
@@ -49,8 +51,8 @@ class SimpletestTestRunResultsStorageTest extends KernelTestBase {
   /**
    * Tests build new environment.
    *
-   * @legacy-covers ::buildTestingResultsEnvironment
-   * @legacy-covers ::validateTestingResultsEnvironment
+   * @see ::buildTestingResultsEnvironment
+   * @see ::validateTestingResultsEnvironment
    */
   public function testBuildNewEnvironment(): void {
     $schema = $this->connection->schema();
@@ -69,11 +71,11 @@ class SimpletestTestRunResultsStorageTest extends KernelTestBase {
   /**
    * Tests build environment keeping existing results.
    *
-   * @legacy-covers ::buildTestingResultsEnvironment
-   * @legacy-covers ::validateTestingResultsEnvironment
-   * @legacy-covers ::createNew
-   * @legacy-covers ::insertLogEntry
-   * @legacy-covers ::cleanUp
+   * @see ::buildTestingResultsEnvironment
+   * @see ::validateTestingResultsEnvironment
+   * @see ::createNew
+   * @see ::insertLogEntry
+   * @see ::cleanUp
    */
   public function testBuildEnvironmentKeepingExistingResults(): void {
     $schema = $this->connection->schema();
@@ -110,11 +112,11 @@ class SimpletestTestRunResultsStorageTest extends KernelTestBase {
   /**
    * Tests get current test run state.
    *
-   * @legacy-covers ::buildTestingResultsEnvironment
-   * @legacy-covers ::createNew
-   * @legacy-covers ::insertLogEntry
-   * @legacy-covers ::setDatabasePrefix
-   * @legacy-covers ::removeResults
+   * @see ::buildTestingResultsEnvironment
+   * @see ::createNew
+   * @see ::insertLogEntry
+   * @see ::setDatabasePrefix
+   * @see ::removeResults
    */
   public function testGetCurrentTestRunState(): void {
     $this->testRunResultsStorage->buildTestingResultsEnvironment(FALSE);
@@ -142,11 +144,11 @@ class SimpletestTestRunResultsStorageTest extends KernelTestBase {
   /**
    * Tests get log entries by test class.
    *
-   * @legacy-covers ::buildTestingResultsEnvironment
-   * @legacy-covers ::createNew
-   * @legacy-covers ::insertLogEntry
-   * @legacy-covers ::setDatabasePrefix
-   * @legacy-covers ::getLogEntriesByTestClass
+   * @see ::buildTestingResultsEnvironment
+   * @see ::createNew
+   * @see ::insertLogEntry
+   * @see ::setDatabasePrefix
+   * @see ::getLogEntriesByTestClass
    */
   public function testGetLogEntriesByTestClass(): void {
     $this->testRunResultsStorage->buildTestingResultsEnvironment(FALSE);

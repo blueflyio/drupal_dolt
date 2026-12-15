@@ -26,27 +26,24 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 abstract class AccountForm extends ContentEntityForm implements TrustedCallbackInterface {
 
   /**
-   * The language manager.
-   *
-   * @var \Drupal\Core\Language\LanguageManagerInterface
-   */
-  protected $languageManager;
-
-  /**
    * Constructs a new AccountForm object.
    *
    * @param \Drupal\Core\Entity\EntityRepositoryInterface $entity_repository
    *   The entity repository.
-   * @param \Drupal\Core\Language\LanguageManagerInterface $language_manager
+   * @param \Drupal\Core\Language\LanguageManagerInterface $languageManager
    *   The language manager.
    * @param \Drupal\Core\Entity\EntityTypeBundleInfoInterface $entity_type_bundle_info
    *   The entity type bundle service.
    * @param \Drupal\Component\Datetime\TimeInterface $time
    *   The time service.
    */
-  public function __construct(EntityRepositoryInterface $entity_repository, LanguageManagerInterface $language_manager, ?EntityTypeBundleInfoInterface $entity_type_bundle_info = NULL, ?TimeInterface $time = NULL) {
+  public function __construct(
+    EntityRepositoryInterface $entity_repository,
+    protected LanguageManagerInterface $languageManager,
+    ?EntityTypeBundleInfoInterface $entity_type_bundle_info = NULL,
+    ?TimeInterface $time = NULL,
+  ) {
     parent::__construct($entity_repository, $entity_type_bundle_info, $time);
-    $this->languageManager = $language_manager;
   }
 
   /**
@@ -123,13 +120,6 @@ abstract class AccountForm extends ContentEntityForm implements TrustedCallbackI
       '#access' => $account->name->access('edit'),
     ];
 
-    $form['account']['notify'] = [
-      '#type' => 'checkbox',
-      '#title' => $this->t('Email user with password setup instructions'),
-      '#access' => $admin_create,
-      '#default_value' => $admin_create,
-    ];
-
     // Display password field only for existing users or when user is allowed to
     // assign a password during registration.
     if (!$register) {
@@ -171,9 +161,12 @@ abstract class AccountForm extends ContentEntityForm implements TrustedCallbackI
           $form['account']['pass']['#required'] = TRUE;
         }
         else {
-          $form['account']['current_pass']['#description'] = $this->t('Required if you want to change the <em>Email address</em> or the <em>Password</em> field below. <a href=":request_new_url" title="Send password reset instructions via email.">Reset your password</a>.', [
-            ':request_new_url' => Url::fromRoute('user.pass')->toString(),
-          ]);
+          $pass_url = Url::fromRoute('user.pass');
+          $form['account']['current_pass']['#description'] = $pass_url->access()
+            ? $this->t('Required if you want to change the <em>Email address</em> or the <em>Password</em> field below. <a href=":request_new_url" title="Send password reset instructions via email.">Reset your password</a>.', [
+              ':request_new_url' => $pass_url->toString(),
+            ])
+            : $this->t('Required if you want to change the <em>Email address</em> or the <em>Password</em> field below.');
         }
       }
     }
@@ -182,11 +175,7 @@ abstract class AccountForm extends ContentEntityForm implements TrustedCallbackI
         '#type' => 'password_confirm',
         '#size' => 25,
         '#description' => $this->t('Provide a password for the new account in both fields.'),
-        '#states' => [
-          'invisible' => [
-            ':input[name="notify"]' => ['checked' => TRUE],
-          ],
-        ],
+        '#required' => TRUE,
       ];
     }
 
@@ -213,11 +202,6 @@ abstract class AccountForm extends ContentEntityForm implements TrustedCallbackI
       '#default_value' => $status,
       '#options' => [$this->t('Blocked'), $this->t('Active')],
       '#access' => $account->status->access('edit') && $user->id() !== $account->id(),
-      '#states' => [
-        'invisible' => [
-          ':input[name="notify"]' => ['checked' => TRUE],
-        ],
-      ],
     ];
 
     $roles = Role::loadMultiple();
@@ -236,6 +220,12 @@ abstract class AccountForm extends ContentEntityForm implements TrustedCallbackI
     $form['account']['roles'][RoleInterface::AUTHENTICATED_ID] = [
       '#default_value' => TRUE,
       '#disabled' => TRUE,
+    ];
+
+    $form['account']['notify'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Notify user of new account'),
+      '#access' => $admin_create,
     ];
 
     $user_preferred_langcode = $register ? $language_interface->getId() : $account->getPreferredLangcode();

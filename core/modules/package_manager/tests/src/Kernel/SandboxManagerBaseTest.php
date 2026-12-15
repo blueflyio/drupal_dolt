@@ -15,6 +15,7 @@ use Drupal\package_manager\Exception\SandboxException;
 use Drupal\package_manager\PathLocator;
 use Drupal\package_manager\SandboxManagerBase;
 use Drupal\package_manager\Validator\WritableFileSystemValidator;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PhpTuf\ComposerStager\API\Core\BeginnerInterface;
 use PhpTuf\ComposerStager\API\Core\CommitterInterface;
 use PhpTuf\ComposerStager\API\Core\StagerInterface;
@@ -32,6 +33,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[Group('package_manager')]
 #[Group('#slow')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class SandboxManagerBaseTest extends PackageManagerKernelTestBase {
 
   use StringTranslationTrait;
@@ -51,8 +53,8 @@ class SandboxManagerBaseTest extends PackageManagerKernelTestBase {
   /**
    * Tests metadata.
    *
-   * @legacy-covers ::getMetadata
-   * @legacy-covers ::setMetadata
+   * @see ::getMetadata
+   * @see ::setMetadata
    */
   public function testMetadata(): void {
     $stage = $this->createStage();
@@ -163,7 +165,7 @@ class SandboxManagerBaseTest extends PackageManagerKernelTestBase {
   /**
    * Data provider for testStoreDestroyInfo().
    *
-   * @return \string[][]
+   * @return string[][]
    *   The test cases.
    */
   public static function providerStoreDestroyInfo(): array {
@@ -295,7 +297,7 @@ class SandboxManagerBaseTest extends PackageManagerKernelTestBase {
   /**
    * Tests stage directory exists.
    *
-   * @legacy-covers ::sandboxDirectoryExists
+   * @see ::sandboxDirectoryExists
    */
   public function testStageDirectoryExists(): void {
     // Ensure that sandboxDirectoryExists() returns an accurate result during
@@ -326,8 +328,8 @@ class SandboxManagerBaseTest extends PackageManagerKernelTestBase {
   /**
    * Tests that destroyed stage directories are actually deleted during cron.
    *
-   * @legacy-covers ::destroy
-   * @legacy-covers \Drupal\package_manager\Hook\CronHook
+   * @see ::destroy
+   * @see \Drupal\package_manager\Hook\CronHook
    */
   public function testStageDirectoryDeletedDuringCron(): void {
     $stage = $this->createStage();
@@ -358,9 +360,9 @@ class SandboxManagerBaseTest extends PackageManagerKernelTestBase {
    * The long-lived sandbox directory should survive destroy() and be reused
    * across create/destroy cycles.
    *
-   * @legacy-covers ::getSandboxDirectory
-   * @legacy-covers ::destroy
-   * @legacy-covers ::create
+   * @see ::getSandboxDirectory
+   * @see ::destroy
+   * @see ::create
    */
   public function testSandboxDirectoryPersistsAndIsReused(): void {
     $stage = $this->createStage();
@@ -392,7 +394,7 @@ class SandboxManagerBaseTest extends PackageManagerKernelTestBase {
    * creating or claiming the stage, since other components (CronHook,
    * LongLivedSandboxSubscriber) need to check the path for cleanup decisions.
    *
-   * @legacy-covers ::getSandboxDirectory
+   * @see ::getSandboxDirectory
    */
   public function testGetSandboxDirectoryWithoutLock(): void {
     $stage = $this->createStage();
@@ -412,7 +414,7 @@ class SandboxManagerBaseTest extends PackageManagerKernelTestBase {
    * it should NOT cache the staging root in the shared tempstore, since that
    * would pollute state visible to other stage operations.
    *
-   * @legacy-covers ::getSandboxDirectory
+   * @see ::getSandboxDirectory
    */
   public function testGetStagingRootDoesNotPolluteTempstore(): void {
     $stage = $this->createStage();
@@ -434,7 +436,7 @@ class SandboxManagerBaseTest extends PackageManagerKernelTestBase {
   /**
    * Tests that LongLivedSandboxSubscriber tracks the create event time.
    *
-   * @legacy-covers \Drupal\package_manager\EventSubscriber\LongLivedSandboxSubscriber
+   * @see \Drupal\package_manager\EventSubscriber\LongLivedSandboxSubscriber
    */
   public function testLongLivedSandboxSubscriberTracksTime(): void {
     $state = $this->container->get('state');
@@ -464,7 +466,7 @@ class SandboxManagerBaseTest extends PackageManagerKernelTestBase {
    * If there's no recorded create event in state (e.g. state was cleared),
    * cron should not attempt to delete the sandbox directory even if it exists.
    *
-   * @legacy-covers \Drupal\package_manager\Hook\CronHook
+   * @see \Drupal\package_manager\Hook\CronHook
    */
   public function testCronDoesNotDeleteWithoutCreateEvent(): void {
     $stage = $this->createStage();
@@ -482,75 +484,12 @@ class SandboxManagerBaseTest extends PackageManagerKernelTestBase {
   }
 
   /**
-   * Tests that the sandbox directory is deleted on config change.
-   *
-   * When 'include_unknown_files_in_project_root' is changed to FALSE, the
-   * sandbox directory should be deleted directly to ensure unknown files
-   * from a previous sync are not retained.
-   *
-   * @legacy-covers \Drupal\package_manager\EventSubscriber\LongLivedSandboxSubscriber
-   */
-  public function testConfigChangeDeletesSandbox(): void {
-    $stage = $this->createStage();
-    $stage->create();
-    $dir = $stage->getSandboxDirectory();
-    $this->assertDirectoryExists($dir);
-    $stage->destroy();
-    $this->assertDirectoryExists($dir);
-
-    // First enable the setting, then disable it to trigger the subscriber.
-    $config = $this->config('package_manager.settings');
-    $config->set('include_unknown_files_in_project_root', TRUE)->save();
-    // Directory should still exist after enabling.
-    $this->assertDirectoryExists($dir);
-
-    // Disabling should delete the sandbox directory immediately.
-    $config->set('include_unknown_files_in_project_root', FALSE)->save();
-    $this->assertDirectoryDoesNotExist($dir);
-
-    // The create event timestamp should also be cleared.
-    $this->assertNull(
-      $this->container->get('state')->get(LongLivedSandboxSubscriber::STATE_KEY)
-    );
-  }
-
-  /**
-   * Tests that config change does not trigger deletion while stage is active.
-   *
-   * If a stage is in use (locked), the sandbox should not be deleted even if
-   * the config setting changes.
-   *
-   * @legacy-covers \Drupal\package_manager\EventSubscriber\LongLivedSandboxSubscriber
-   */
-  public function testConfigChangeDoesNotDeleteWhileStageIsActive(): void {
-    $stage = $this->createStage();
-    $stage->create();
-    $dir = $stage->getSandboxDirectory();
-
-    // Set up a listener that changes the config setting during pre-apply,
-    // while the stage is active. This verifies the LongLivedSandboxSubscriber
-    // respects the isAvailable check.
-    $config = $this->config('package_manager.settings');
-    $config->set('include_unknown_files_in_project_root', TRUE)->save();
-
-    $this->addEventTestListener(function () use ($config): void {
-      $config->set('include_unknown_files_in_project_root', FALSE)->save();
-    });
-
-    $stage->require(['ext-json:*']);
-    $stage->apply();
-
-    // The sandbox directory should still exist because the stage was active.
-    $this->assertDirectoryExists($dir);
-  }
-
-  /**
    * Tests that cron does not delete the sandbox while the stage is active.
    *
    * If the stage is locked (not available), cron should not delete the sandbox
    * directory even if it is older than the configured maximum age.
    *
-   * @legacy-covers \Drupal\package_manager\Hook\CronHook
+   * @see \Drupal\package_manager\Hook\CronHook
    */
   public function testCronDoesNotDeleteWhileStageIsActive(): void {
     $stage = $this->createStage();
@@ -569,30 +508,6 @@ class SandboxManagerBaseTest extends PackageManagerKernelTestBase {
     // The sandbox directory should still exist because the stage is locked.
     $this->assertDirectoryExists($dir);
     $stage->destroy();
-  }
-
-  /**
-   * Tests that config change is a no-op when no sandbox directory exists.
-   *
-   * When 'include_unknown_files_in_project_root' is changed to FALSE but no
-   * sandbox directory exists on disk, the subscriber should do nothing.
-   *
-   * @legacy-covers \Drupal\package_manager\EventSubscriber\LongLivedSandboxSubscriber
-   */
-  public function testConfigChangeNoOpWithoutSandboxDirectory(): void {
-    $stage = $this->createStage();
-    $dir = $stage->getSandboxDirectory();
-
-    // Verify no sandbox directory exists on disk.
-    $this->assertDirectoryDoesNotExist($dir);
-
-    // Changing the config setting should not cause any errors.
-    $config = $this->config('package_manager.settings');
-    $config->set('include_unknown_files_in_project_root', TRUE)->save();
-    $config->set('include_unknown_files_in_project_root', FALSE)->save();
-
-    // Still no directory and no errors.
-    $this->assertDirectoryDoesNotExist($dir);
   }
 
 }

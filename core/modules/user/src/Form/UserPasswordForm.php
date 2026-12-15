@@ -10,13 +10,13 @@ use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Form\WorkspaceSafeFormInterface;
 use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Core\Render\Element\Email;
+use Drupal\Core\Routing\Attribute\Route;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\user\NotificationHandler;
 use Drupal\user\UserInterface;
 use Drupal\user\UserStorageInterface;
 use Drupal\user\UserNameValidator;
 use Symfony\Component\DependencyInjection\ContainerInterface;
-use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * Provides a user password reset form.
@@ -28,14 +28,12 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route(
   path: '/user/password',
   name: 'user.pass',
+  title: new TranslatableMarkup('Reset your password'),
   requirements: [
     '_access' => 'TRUE',
   ],
   options: [
     '_maintenance_access' => TRUE,
-  ],
-  defaults: [
-    '_title' => new TranslatableMarkup('Reset your password'),
   ],
 )]
 class UserPasswordForm extends FormBase implements WorkspaceSafeFormInterface {
@@ -47,41 +45,17 @@ class UserPasswordForm extends FormBase implements WorkspaceSafeFormInterface {
    */
   protected $userStorage;
 
-  /**
-   * The language manager.
-   *
-   * @var \Drupal\Core\Language\LanguageManagerInterface
-   */
-  protected $languageManager;
-
-  /**
-   * The flood service.
-   *
-   * @var \Drupal\Core\Flood\FloodInterface
-   */
-  protected $flood;
-
-  /**
-   * The email validator service.
-   *
-   * @var \Drupal\Component\Utility\EmailValidatorInterface
-   */
-  protected $emailValidator;
-
   public function __construct(
     UserStorageInterface $user_storage,
-    LanguageManagerInterface $language_manager,
+    protected LanguageManagerInterface $languageManager,
     ConfigFactory $config_factory,
-    FloodInterface $flood,
+    protected FloodInterface $flood,
     protected UserNameValidator $userNameValidator,
-    EmailValidatorInterface $email_validator,
+    protected EmailValidatorInterface $emailValidator,
     protected NotificationHandler $notificationHandler,
   ) {
     $this->userStorage = $user_storage;
-    $this->languageManager = $language_manager;
     $this->configFactory = $config_factory;
-    $this->flood = $flood;
-    $this->emailValidator = $email_validator;
   }
 
   /**

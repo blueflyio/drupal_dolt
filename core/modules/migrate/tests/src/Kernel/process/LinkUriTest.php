@@ -11,6 +11,7 @@ use Drupal\migrate\Plugin\migrate\process\LinkUri;
 use Drupal\migrate\Row;
 use Drupal\node\Entity\Node;
 use Drupal\Tests\user\Traits\UserCreationTrait;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -22,6 +23,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversClass(LinkUri::class)]
 #[Group('menu_link_content')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class LinkUriTest extends KernelTestBase {
 
   use UserCreationTrait;
@@ -48,7 +50,7 @@ class LinkUriTest extends KernelTestBase {
    * @param string $expected
    *   The expected return value of LinkUri::transform().
    *
-   * @legacy-covers ::transform
+   * @see ::transform
    */
   #[DataProvider('providerTestRouted')]
   public function testRouted($value, $expected): void {
@@ -144,7 +146,7 @@ class LinkUriTest extends KernelTestBase {
    * @param string $expected
    *   The expected return value of LinkUri::transform().
    *
-   * @legacy-covers ::transform
+   * @see ::transform
    */
   #[DataProvider('providerTestDisablingRouteValidation')]
   public function testDisablingRouteValidation($value, $expected): void {

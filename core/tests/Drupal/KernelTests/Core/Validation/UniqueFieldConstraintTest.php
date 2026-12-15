@@ -9,6 +9,7 @@ use Drupal\Core\Validation\Plugin\Validation\Constraint\UniqueFieldValueValidato
 use Drupal\entity_test\Entity\EntityTest;
 use Drupal\entity_test\Entity\EntityTestStringId;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\TestTools\Random;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -21,6 +22,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversClass(UniqueFieldValueValidator::class)]
 #[Group('Validation')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class UniqueFieldConstraintTest extends KernelTestBase {
 
   /**
@@ -35,7 +37,7 @@ class UniqueFieldConstraintTest extends KernelTestBase {
   /**
    * Tests cases where the validation passes for entities with string IDs.
    *
-   * @legacy-covers ::validate
+   * @see ::validate
    */
   public function testEntityWithStringId(): void {
     $this->installEntitySchema('entity_test_string_id');
@@ -69,7 +71,7 @@ class UniqueFieldConstraintTest extends KernelTestBase {
    * @param string|int|null $id
    *   The entity ID.
    *
-   * @legacy-covers ::validate
+   * @see ::validate
    */
   #[DataProvider('providerTestEntityWithStringIdWithViolation')]
   public function testEntityWithStringIdWithViolation(string|int|null $id): void {
@@ -121,7 +123,7 @@ class UniqueFieldConstraintTest extends KernelTestBase {
    * The unique_field_constraint_test_entity_test_access() function
    * forbids 'view' access to entity_test entities.
    *
-   * @legacy-covers ::validate
+   * @see ::validate
    */
   public function testViolationDespiteNoAccess(): void {
     $this->installEntitySchema('entity_test');

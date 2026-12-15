@@ -45,7 +45,7 @@ interface TypedDataManagerInterface extends PluginManagerInterface, CachedDiscov
    * @param mixed $value
    *   (optional) The data value. If set, it has to match one of the supported
    *   data type format as documented for the data type classes.
-   * @param string $name
+   * @param string|int $name
    *   (optional) If a property or list item is to be created, the name of the
    *   property or the delta of the list item.
    * @param mixed $parent
@@ -134,18 +134,19 @@ interface TypedDataManagerInterface extends PluginManagerInterface, CachedDiscov
    * Get a typed data instance for a property of a given typed data object.
    *
    * This method will use prototyping for fast and efficient instantiation of
-   * many property objects with the same property path; for example,
+   * many property objects sharing the same data definition; for example,
    * when multiple comments are used comment_body.0.value needs to be
    * instantiated very often.
    *
-   * Prototyping is done by the root object's data type and the given
-   * property path, i.e. all property instances having the same property path
-   * and inheriting from the same data type are prototyped.
+   * Prototyping is done per data definition object, i.e. all property
+   * instances created from the same property or item data definition object
+   * share a prototype. Two distinct definition objects never share one, even
+   * when they declare the same property name under the same root.
    *
    * @param \Drupal\Core\TypedData\TypedDataInterface $object
    *   The parent typed data object, implementing the TypedDataInterface and
    *   either the ListInterface or the ComplexDataInterface.
-   * @param string $property_name
+   * @param string|int $property_name
    *   The name of the property to instantiate, or the delta of a list item.
    * @param mixed $value
    *   (optional) The data value. If set, it has to match one of the supported

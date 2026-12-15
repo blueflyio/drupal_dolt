@@ -430,7 +430,6 @@ provides more information on their responsibilities.
 Accessibility
 - Mike Gifford 'mgifford' (mgifford) https://www.drupal.org/u/mgifford
 - Ben Mullins 'bnjmnm' (bnjmnm) https://www.drupal.org/u/bnjmnm
-- Kent Richards 'kentr' (kentr) https://www.drupal.org/u/kentr
 
 Documentation
 - ?
@@ -462,20 +461,6 @@ documentation. See https://www.drupal.org/security-team for more information.
 The security team lead is:
 
 - Michael Hess 'mlhess' (mlhess) https://www.drupal.org/u/mlhess
-
-
-Initiative coordinators
------------------------
-
-The Drupal core initiative coordinators oversee approved projects that
-re-architect or otherwise improve large areas of Drupal core. See
-https://www.drupal.org/contribute/core/maintainers for more information on
-their responsibilities. The initiative coordinators are:
-
-Project Browser Initiative
-- Leslie Glynn 'leslieg' (lglynn2299) https://www.drupal.org/u/leslieg
-- Chris Wells 'chrisfromredfin' (chrisfromredfin) https://www.drupal.org/u/chrisfromredfin
-
 
 Core mentoring coordinators
 ---------------------------

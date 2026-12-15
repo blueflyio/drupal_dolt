@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\views\Kernel;
 
 use Drupal\Core\Entity\EntityTypeInterface;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\views\Entity\View;
 use Drupal\views\Plugin\views\display\Page;
 use Drupal\views\Views;
@@ -19,6 +20,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('views')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class ViewStorageTest extends ViewsKernelTestBase {
 
   /**
@@ -338,6 +340,25 @@ class ViewStorageTest extends ViewsKernelTestBase {
       // assertIdentical will not work here.
       $this->assertEquals($copy_display[$id], $display, "The $id display has been copied correctly.");
     }
+  }
+
+  /**
+   * Tests that the view entity type labels use the translation context.
+   */
+  public function testEntityTypeLabelContext(): void {
+    $entity_type = \Drupal::entityTypeManager()->getDefinition('view');
+    $labels = [
+      'View' => $entity_type->getLabel(),
+      'Views' => $entity_type->getCollectionLabel(),
+      'view' => $entity_type->getSingularLabel(),
+      'views' => $entity_type->getPluralLabel(),
+    ];
+    foreach ($labels as $string => $label) {
+      $this->assertSame($string, $label->getUntranslatedString());
+      $this->assertSame('View entity type', $label->getOption('context'));
+      $this->assertSame([], $label->getArguments());
+    }
+    $this->assertSame('View entity type', $entity_type->getCountLabel(1)->getOption('context'));
   }
 
 }

@@ -15,6 +15,7 @@ use Drupal\field\Entity\FieldConfig;
 use Drupal\field\Entity\FieldStorageConfig;
 use Drupal\Tests\field\Traits\EntityReferenceFieldCreationTrait;
 use Drupal\Tests\SchemaCheckTestTrait;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\user\Entity\Role;
 use Drupal\user\Entity\User;
 use Drupal\user\RoleInterface;
@@ -27,6 +28,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('Entity')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class EntityReferenceFieldTest extends EntityKernelTestBase {
 
   use SchemaCheckTestTrait;
@@ -154,7 +156,7 @@ class EntityReferenceFieldTest extends EntityKernelTestBase {
 
     $entity = $storage->load($entity->id());
 
-    $fiber = new \Fiber(fn() => isset($entity->{$this->fieldName}->entity));
+    $fiber = new \Fiber(fn(): bool => isset($entity->{$this->fieldName}->entity));
     $fiber->start();
     $this->assertTrue(isset($entity->{$this->fieldName}->entity));
   }
@@ -178,7 +180,7 @@ class EntityReferenceFieldTest extends EntityKernelTestBase {
     $entity = $storage->load($entity->id());
     $field_item = $entity->get($this->fieldName)->first();
 
-    $fiber = new \Fiber(fn() => isset($field_item->entity));
+    $fiber = new \Fiber(fn(): bool => isset($field_item->entity));
     $fiber->start();
     $this->assertTrue(isset($field_item->entity));
   }

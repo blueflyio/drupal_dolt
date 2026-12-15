@@ -7,6 +7,7 @@ namespace Drupal\Tests\locale\Kernel;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\locale\LocaleXss;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -15,6 +16,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('locale')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment]
 class LocaleStringIsSafeTest extends KernelTestBase {
 
   use StringTranslationTrait;
@@ -49,8 +51,28 @@ class LocaleStringIsSafeTest extends KernelTestBase {
     $result = LocaleXss::stringIsSafe($string);
     $this->assertTrue($result);
 
+    // Check a translatable string which includes the <front> placeholder.
+    $string = 'Enter <front> to link to the front page.';
+    $result = LocaleXss::stringIsSafe($string);
+    $this->assertTrue($result);
+
+    // Check that the <front> placeholder does not make unsafe HTML safe.
+    $string = 'Enter <front> <script>alert("unsafe");</script>';
+    $result = LocaleXss::stringIsSafe($string);
+    $this->assertFalse($result);
+
     // Check a translatable string which includes a wbr tag.
     $string = 'DrupalLocaleModule<wbr>Test<wbr>Example';
+    $result = LocaleXss::stringIsSafe($string);
+    $this->assertTrue($result);
+
+    // Check safe html where the tag does not contain a space.
+    $string = 'Hello<br/>Drupal';
+    $result = LocaleXss::stringIsSafe($string);
+    $this->assertTrue($result);
+
+    // Check safe html where the tag contains too many spaces.
+    $string = 'Hello<br    />Drupal';
     $result = LocaleXss::stringIsSafe($string);
     $this->assertTrue($result);
   }

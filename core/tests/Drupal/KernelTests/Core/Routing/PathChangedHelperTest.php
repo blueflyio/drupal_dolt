@@ -8,6 +8,7 @@ use Drupal\Core\Routing\PathChangedHelper;
 use Drupal\Core\Routing\RouteMatch;
 use Drupal\Core\Url;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -20,6 +21,7 @@ use Symfony\Component\HttpFoundation\Request;
 #[CoversClass(PathChangedHelper::class)]
 #[Group('Routing')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment]
 class PathChangedHelperTest extends KernelTestBase {
 
   /**
@@ -30,10 +32,10 @@ class PathChangedHelperTest extends KernelTestBase {
   /**
    * Tests creating a PathChangedHelper object and getting paths.
    *
-   * @legacy-covers ::__construct
-   * @legacy-covers ::oldPath
-   * @legacy-covers ::newPath
-   * @legacy-covers ::redirect
+   * @see ::__construct
+   * @see ::oldPath
+   * @see ::newPath
+   * @see ::redirect
    */
   public function testPathChangedHelper(): void {
     $route = \Drupal::service('router.route_provider')->getRouteByName('path.changed.bc');

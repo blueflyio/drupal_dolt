@@ -24,8 +24,8 @@ class YamlTest extends YamlTestBase {
   /**
    * Tests encoding and decoding basic data structures.
    *
-   * @legacy-covers ::encode
-   * @legacy-covers ::decode
+   * @see ::encode
+   * @see ::decode
    */
   #[DataProvider('providerEncodeDecodeTests')]
   public function testEncodeDecode(array $data): void {
@@ -61,7 +61,7 @@ class YamlTest extends YamlTestBase {
   /**
    * Tests that invalid YAML throws an exception.
    *
-   * @legacy-covers ::decode
+   * @see ::decode
    */
   public function testError(): void {
     $this->expectException(InvalidDataTypeException::class);
@@ -109,7 +109,7 @@ class YamlTest extends YamlTestBase {
    * Tests that missing constants cause exception.
    */
   public function testUndefinedConstant(): void {
-    $this->expectExceptionMessage('The constant "DOES_NOT_EXIST" is not defined');
+    $this->expectExceptionMessageIs('The constant "DOES_NOT_EXIST" is not defined at line 2 (near "!php/const DOES_NOT_EXIST").');
     $yaml = <<<YAML
       foo:
         !php/const DOES_NOT_EXIST

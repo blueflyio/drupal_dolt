@@ -1,10 +1,10 @@
-QueryCount: 15
-CacheGetCount: 97
+QueryCount: 17
+CacheGetCount: 96
 CacheGetCountByBin:
   config: 28
   bootstrap: 17
   discovery: 32
-  data: 5
+  data: 4
   entity: 4
   routes: 5
   dynamic_page_cache: 1
@@ -43,6 +43,7 @@ CacheTagGroupedLookups:
   -
     - 'config:block_list'
   -
+    - 'block_content:1'
     - 'config:filter.format.basic_html'
     - 'config:system.menu.footer'
   -
@@ -77,5 +78,5 @@ CacheTagGroupedLookups:
     - 'config:user.role.authenticated'
 ScriptCount: 3
 ScriptBytes: 13345
-StylesheetCount: 7
+StylesheetCount: 10
 StylesheetBytes: 32566

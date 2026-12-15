@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\file\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -13,6 +14,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('file')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment]
 class UploadHelpTest extends KernelTestBase {
 
   /**
@@ -33,7 +35,7 @@ class UploadHelpTest extends KernelTestBase {
     ];
     /** @var \Drupal\Component\Render\MarkupInterface $output */
     $output = \Drupal::service('renderer')->renderInIsolation($help_text);
-    $this->assertEquals("One file only.\n", (string) $output);
+    $this->assertEquals("1 file only.\n", (string) $output);
   }
 
 }

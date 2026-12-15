@@ -7,6 +7,7 @@ namespace Drupal\KernelTests\Core\Entity;
 use Drupal\Core\Entity\ContentEntityBase;
 use Drupal\entity_test\Entity\EntityTestMulRev;
 use Drupal\language\Entity\ConfigurableLanguage;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -17,6 +18,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversClass(ContentEntityBase::class)]
 #[Group('entity')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class EntityRevisionsTest extends EntityKernelTestBase {
 
   /**
@@ -202,9 +204,9 @@ class EntityRevisionsTest extends EntityKernelTestBase {
    * The latest revision affecting a particular translation behaves as the
    * latest revision for monolingual entities.
    *
-   * @legacy-covers ::isLatestTranslationAffectedRevision
-   * @legacy-covers \Drupal\Core\Entity\ContentEntityStorageBase::getLatestRevisionId
-   * @legacy-covers \Drupal\Core\Entity\ContentEntityStorageBase::getLatestTranslationAffectedRevisionId
+   * @see ::isLatestTranslationAffectedRevision
+   * @see \Drupal\Core\Entity\ContentEntityStorageBase::getLatestRevisionId
+   * @see \Drupal\Core\Entity\ContentEntityStorageBase::getLatestTranslationAffectedRevisionId
    */
   public function testIsLatestAffectedRevisionTranslation(): void {
     ConfigurableLanguage::createFromLangcode('it')->save();
@@ -261,7 +263,7 @@ class EntityRevisionsTest extends EntityKernelTestBase {
   /**
    * Tests the automatic handling of the "revision_default" flag.
    *
-   * @legacy-covers \Drupal\Core\Entity\ContentEntityStorageBase::doSave
+   * @see \Drupal\Core\Entity\ContentEntityStorageBase::doSave
    */
   public function testDefaultRevisionFlag(): void {
     // Create a basic EntityTestMulRev entity and save it.

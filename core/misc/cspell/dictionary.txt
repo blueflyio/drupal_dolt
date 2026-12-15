@@ -1,4 +1,3 @@
-absolutezero
 adamson
 addedline
 addtogroup
@@ -37,8 +36,6 @@ beforecreate
 behat
 bergmann
 berne
-bgblue
-bgred
 bidi
 bigpipe
 bkmgtpezy
@@ -99,10 +96,8 @@ contextuals
 controlgroup
 createrole
 createuser
-crossout
 crème
 csrftoken
-csstools
 cweagans
 datelist
 datestamp
@@ -115,13 +110,11 @@ delayable
 deletedline
 delsp
 demi
-denormalizable
 denormalizer
 denormalizers
 derivedfrom
 desaturate
 desaturated
-desaturates
 desaturating
 destructable
 deviantart
@@ -134,7 +127,6 @@ docroots
 dotenv
 downcasting
 dragtable
-drillable
 dropbutton
 dropbuttons
 dtcg
@@ -164,7 +156,6 @@ fakepath
 falsey
 fastcgi
 fcgi
-fdiv
 fieldapi
 fieldgroup
 fieldnames
@@ -193,9 +184,7 @@ greeking
 gripsmall
 groupable
 guzzlehttp
-hande
 hateoas
-hexcode
 hhvm
 hilited
 hmac
@@ -227,7 +216,6 @@ kolkata
 lamoids
 libc
 lified
-lightninggreen
 linkability
 linkback
 linkification
@@ -247,8 +235,6 @@ lrdd
 lstitle
 ltitle
 mainpage
-maryjane
-maximumred
 maxlifetime
 maynot
 mbytes
@@ -279,7 +265,6 @@ multivalued
 mysqladmin
 mysqldump
 mystarterkit
-navs
 ndocs
 newcol
 newwin
@@ -306,13 +291,11 @@ optgroups
 optin
 outdent
 overrider
-overrider's
 overriders
 paramconverter
 parsererror
 pathauto
 pcre
-pcre's
 pcss
 peast
 persistable
@@ -320,12 +303,10 @@ phpass
 phpcbf
 phpcodesniffer
 phpserialize
-pickable
 pingback
 placeholdered
 placeholdering
 plusthick
-porterstemmer
 postorder
 predelete
 prefixsqlite
@@ -348,14 +329,12 @@ qvalues
 rasterizable
 rasterizes
 realpaths
-realword
 rebuilder
 refback
 referenceables
 referencers
 referer
 refinable
-reindexing
 renderables
 replyto
 resaved
@@ -379,7 +358,6 @@ savepoints
 sayre
 schemaapi
 schemeless
-scorewords
 scriptable
 selectbox
 sess
@@ -394,6 +372,9 @@ smtps
 squaresmall
 squiz
 ssess
+sslkey
+sslmode
+sslrootcert
 starterkit
 statuscode
 stddev
@@ -402,7 +383,6 @@ stitle
 streamwrapper
 streamwrappers
 strikethrough
-striptags
 strs
 styleguide
 stylelintcache
@@ -411,10 +391,8 @@ subarrays
 subchild
 subclassing
 subcompile
-subcondition
 subelements
 subform
-subform's
 subforms
 subkey
 subkeys
@@ -423,14 +401,12 @@ subparse
 subplugins
 subproperties
 subrequest
-subrequest's
 subrequests
 subresults
 subselect
 substrategies
 subsubtheme
 subtheme
-subtheme's
 subthemes
 subtoken
 subvalue
@@ -491,7 +467,6 @@ undoable
 unfieldable
 ungroup
 ungroupable
-unindexed
 uninstallations
 unminified
 unmoderated
@@ -514,7 +489,6 @@ versionable
 vfsstream
 viewports
 warmable
-wcag
 webcal
 webflo
 webhosting
@@ -536,7 +510,6 @@ yottabyte
 yottabytes
 zettabyte
 zettabytes
-zipf's
 zoneinfo
 zoomin
 zoomout

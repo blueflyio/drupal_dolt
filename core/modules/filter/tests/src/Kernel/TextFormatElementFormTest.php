@@ -8,6 +8,7 @@ use Drupal\Core\Form\FormInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\filter\Entity\FilterFormat;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\user\Entity\Role;
 use Drupal\user\Entity\User;
 use PHPUnit\Framework\Attributes\Group;
@@ -18,6 +19,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('Form')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class TextFormatElementFormTest extends KernelTestBase implements FormInterface {
 
   /**
@@ -128,6 +130,8 @@ class TextFormatElementFormTest extends KernelTestBase implements FormInterface 
     $this->assertRaw('<h4>Full HTML</h4>');
     $this->assertRaw('<h4>Filtered HTML</h4>');
     $this->assertRaw('<h4>Test format</h4>');
+    // Check that the short tips are shown.
+    $this->assertRaw('<li>Web page addresses and email addresses turn into links automatically.</li>');
     $this->assertNoPattern('|<h4[^>]*></h4>|', 'No empty H4 element found.');
   }
 

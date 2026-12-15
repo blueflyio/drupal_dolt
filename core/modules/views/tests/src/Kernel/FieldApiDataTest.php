@@ -11,6 +11,7 @@ use Drupal\language\Entity\ConfigurableLanguage;
 use Drupal\language\Entity\ContentLanguageSettings;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\views\Views;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -20,6 +21,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('views')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class FieldApiDataTest extends ViewsKernelTestBase {
 
   /**
@@ -183,6 +185,44 @@ class FieldApiDataTest extends ViewsKernelTestBase {
     $this->assertEquals('GiraffeB&quot; label (field_string)', $data[$current_table][$field_storage_string->getName() . '_value']['title']);
     $this->assertInstanceOf(MarkupInterface::class, $data[$current_table][$field_storage_string->getName()]['help']);
     $this->assertEquals('Appears in: article, page, news. Also known as: Content: GiraffeA&quot; label', $data[$current_table][$field_storage_string->getName()]['help']);
+  }
+
+  /**
+   * Tests the float flag for decimal and integer fields.
+   */
+  public function testViewsDataFloatFlag(): void {
+    NodeType::create([
+      'type' => 'page',
+      'name' => 'Page',
+    ])->save();
+
+    /** @var \Drupal\Core\Entity\Sql\DefaultTableMapping $table_mapping */
+    $table_mapping = $this->container->get('entity_type.manager')
+      ->getStorage('node')
+      ->getTableMapping();
+
+    foreach (['decimal' => TRUE, 'float' => TRUE, 'integer' => FALSE] as $type => $float) {
+      $field_storage = FieldStorageConfig::create([
+        'field_name' => 'field_' . $type,
+        'entity_type' => 'node',
+        'type' => $type,
+      ]);
+      $field_storage->save();
+      FieldConfig::create([
+        'field_name' => 'field_' . $type,
+        'entity_type' => 'node',
+        'bundle' => 'page',
+      ])->save();
+
+      $table = $table_mapping->getDedicatedDataTableName($field_storage);
+      $data = $this->container->get('views.views_data')->get($table);
+      if ($float) {
+        $this->assertTrue($data['field_' . $type]['field']['float'], "The $type field is flagged as float.");
+      }
+      else {
+        $this->assertArrayNotHasKey('float', $data['field_' . $type]['field'], "The $type field is not flagged as float.");
+      }
+    }
   }
 
   /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\user\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\user\Entity\User;
 use Drupal\user\RoleInterface;
 use PHPUnit\Framework\Attributes\Group;
@@ -17,6 +18,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('user')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class UserEntityTest extends KernelTestBase {
 
   /**
@@ -111,7 +113,7 @@ class UserEntityTest extends KernelTestBase {
   /**
    * Tests that ::getLastAccessedTime() returns an integer for a loaded user.
    *
-   * @legacy-covers ::getLastAccessedTime
+   * @see ::getLastAccessedTime
    */
   public function testGetLastAccessedTime(): void {
     $access = 100;

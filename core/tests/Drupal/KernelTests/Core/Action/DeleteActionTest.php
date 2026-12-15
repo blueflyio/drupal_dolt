@@ -8,6 +8,7 @@ use Drupal\Core\Action\Plugin\Action\Derivative\EntityDeleteActionDeriver;
 use Drupal\entity_test\Entity\EntityTestMulRevPub;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\system\Entity\Action;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\user\Entity\User;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -17,6 +18,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('Action')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class DeleteActionTest extends KernelTestBase {
 
   /**
@@ -50,7 +52,7 @@ class DeleteActionTest extends KernelTestBase {
   /**
    * Tests get derivative definitions.
    *
-   * @legacy-covers \Drupal\Core\Action\Plugin\Action\Derivative\EntityDeleteActionDeriver::getDerivativeDefinitions
+   * @see \Drupal\Core\Action\Plugin\Action\Derivative\EntityDeleteActionDeriver::getDerivativeDefinitions
    */
   public function testGetDerivativeDefinitions(): void {
     $deriver = new EntityDeleteActionDeriver(\Drupal::entityTypeManager(), \Drupal::translation());
@@ -81,7 +83,7 @@ class DeleteActionTest extends KernelTestBase {
   /**
    * Tests delete action.
    *
-   * @legacy-covers \Drupal\Core\Action\Plugin\Action\DeleteAction::execute
+   * @see \Drupal\Core\Action\Plugin\Action\DeleteAction::execute
    */
   public function testDeleteAction(): void {
     $entity = EntityTestMulRevPub::create(['name' => 'test']);

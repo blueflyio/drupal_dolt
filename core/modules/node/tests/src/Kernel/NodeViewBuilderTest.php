@@ -8,6 +8,7 @@ use Drupal\KernelTests\Core\Entity\EntityKernelTestBase;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
 use Drupal\node\NodeViewBuilder;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\user\Entity\User;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -19,6 +20,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversClass(NodeViewBuilder::class)]
 #[Group('node')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class NodeViewBuilderTest extends EntityKernelTestBase {
 
   /**
@@ -70,9 +72,9 @@ class NodeViewBuilderTest extends EntityKernelTestBase {
   /**
    * Tests that node links are displayed correctly in pending revisions.
    *
-   * @legacy-covers ::buildComponents
-   * @legacy-covers ::renderLinks
-   * @legacy-covers ::buildLinks
+   * @see ::buildComponents
+   * @see ::renderLinks
+   * @see ::buildLinks
    */
   public function testPendingRevisionLinks(): void {
     $account = User::create([

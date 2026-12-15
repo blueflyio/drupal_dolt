@@ -51,7 +51,7 @@ class AttributeBridgeDecoratorTest extends TestCase {
   /**
    * Tests that the decorator of other methods works.
    *
-   * @legacy-covers ::__call
+   * @see ::__call
    */
   public function testOtherMethod(): void {
     // Normally the attribute classes would be autoloaded.
@@ -65,7 +65,9 @@ class AttributeBridgeDecoratorTest extends TestCase {
 
     $decorator = new AttributeBridgeDecorator($discovery, TestAttribute::class);
 
+    // @phpstan-ignore method.notFound
     $this->assertTrue($decorator->otherMethod('foo'));
+    // @phpstan-ignore method.notFound
     $this->assertFalse($decorator->otherMethod('bar'));
   }
 

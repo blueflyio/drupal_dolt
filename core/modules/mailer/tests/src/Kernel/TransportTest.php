@@ -8,6 +8,7 @@ use Drupal\Core\Mailer\TransportServiceFactory;
 use Drupal\Core\Site\Settings;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\mailer_transport_factory_kernel_test\Transport\CanaryTransport;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -24,6 +25,7 @@ use Symfony\Component\Mailer\Transport\TransportInterface;
 #[CoversClass(TransportServiceFactory::class)]
 #[Group('mailer')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class TransportTest extends KernelTestBase {
 
   /**
@@ -79,7 +81,7 @@ class TransportTest extends KernelTestBase {
   /**
    * Tests default test mail factory.
    *
-   * @legacy-covers ::createTransport
+   * @see ::createTransport
    */
   public function testDefaultTestMailFactory(): void {
     $actual = $this->container->get(TransportInterface::class);
@@ -89,7 +91,7 @@ class TransportTest extends KernelTestBase {
   /**
    * Tests builtin factory.
    *
-   * @legacy-covers ::createTransport
+   * @see ::createTransport
    */
   #[DataProvider('providerTestBuiltinFactory')]
   public function testBuiltinFactory(string $schema, string $host, string $expected): void {
@@ -111,8 +113,8 @@ class TransportTest extends KernelTestBase {
   /**
    * Tests sendmail factory allowed command.
    *
-   * @legacy-covers ::createTransport
-   * @legacy-covers \Drupal\Core\Mailer\Transport\SendmailCommandValidationTransportFactory::create
+   * @see ::createTransport
+   * @see \Drupal\Core\Mailer\Transport\SendmailCommandValidationTransportFactory::create
    */
   public function testSendmailFactoryAllowedCommand(): void {
     // Test sendmail command allowlist.
@@ -131,8 +133,8 @@ class TransportTest extends KernelTestBase {
   /**
    * Tests sendmail factory unlisted command.
    *
-   * @legacy-covers ::createTransport
-   * @legacy-covers \Drupal\Core\Mailer\Transport\SendmailCommandValidationTransportFactory::create
+   * @see ::createTransport
+   * @see \Drupal\Core\Mailer\Transport\SendmailCommandValidationTransportFactory::create
    */
   public function testSendmailFactoryUnlistedCommand(): void {
     // Test sendmail command allowlist.
@@ -151,7 +153,7 @@ class TransportTest extends KernelTestBase {
   /**
    * Tests missing factory.
    *
-   * @legacy-covers ::createTransport
+   * @see ::createTransport
    */
   public function testMissingFactory(): void {
     $this->setUpMailerDsnConfigOverride('drupal.no-transport', 'default');
@@ -163,7 +165,7 @@ class TransportTest extends KernelTestBase {
   /**
    * Tests third party factory.
    *
-   * @legacy-covers ::createTransport
+   * @see ::createTransport
    */
   public function testThirdPartyFactory(): void {
     $this->enableModules(['mailer_transport_factory_kernel_test']);

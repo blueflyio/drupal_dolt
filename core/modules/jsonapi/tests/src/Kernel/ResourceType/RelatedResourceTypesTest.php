@@ -9,6 +9,7 @@ use Drupal\jsonapi\ResourceType\ResourceType;
 use Drupal\jsonapi\ResourceType\ResourceTypeRepository;
 use Drupal\node\Entity\NodeType;
 use Drupal\Tests\jsonapi\Kernel\JsonapiKernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -23,6 +24,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversClass(ResourceTypeRepository::class)]
 #[Group('jsonapi')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class RelatedResourceTypesTest extends JsonapiKernelTestBase {
 
   /**
@@ -138,7 +140,7 @@ class RelatedResourceTypesTest extends JsonapiKernelTestBase {
   /**
    * Tests get relatable resource types provider.
    *
-   * @legacy-covers ::getRelatableResourceTypes
+   * @see ::getRelatableResourceTypes
    */
   #[DataProvider('getRelatableResourceTypesProvider')]
   public static function getRelatableResourceTypesProvider(): array {
@@ -184,9 +186,9 @@ class RelatedResourceTypesTest extends JsonapiKernelTestBase {
    *
    *
    * @link https://www.drupal.org/project/drupal/issues/2996114
-   * @legacy-covers \Drupal\jsonapi\ResourceType\ResourceTypeRepository::all
-   * @legacy-covers \Drupal\jsonapi\ResourceType\ResourceTypeRepository::calculateRelatableResourceTypes
-   * @legacy-covers \Drupal\jsonapi\ResourceType\ResourceTypeRepository::getRelatableResourceTypesFromFieldDefinition
+   * @see \Drupal\jsonapi\ResourceType\ResourceTypeRepository::all
+   * @see \Drupal\jsonapi\ResourceType\ResourceTypeRepository::calculateRelatableResourceTypes
+   * @see \Drupal\jsonapi\ResourceType\ResourceTypeRepository::getRelatableResourceTypesFromFieldDefinition
    */
   public function testGetRelatableResourceTypesFromFieldDefinition(): void {
     $field_config_storage = $this->container->get('entity_type.manager')->getStorage('field_config');

@@ -10,13 +10,6 @@ use Drupal\Component\Gettext\PoItem;
 class PluralTranslatableMarkup extends TranslatableMarkup {
 
   /**
-   * The item count to display.
-   *
-   * @var numeric
-   */
-  protected $count;
-
-  /**
    * The already translated string.
    *
    * @var string
@@ -33,8 +26,10 @@ class PluralTranslatableMarkup extends TranslatableMarkup {
    *   The item count to display.
    * @param string $singular
    *   The string for the singular case. Make sure it is clear this is singular,
-   *   to ease translation (e.g. use "1 new comment" instead of "1 new"). Do not
-   *   use @count in the singular string.
+   *   to ease translation (e.g. use "@count new comment" instead of "@count
+   *   new"). Do not put "1" or "one" in the string, always use "@count". This
+   *   ensures valid .po files and is necessary to correctly translate such
+   *   strings in certain languages.
    * @param string $plural
    *   The string for the plural case. Make sure it is clear this is plural, to
    *   ease translation. Use @count in place of the item count, as in
@@ -43,8 +38,7 @@ class PluralTranslatableMarkup extends TranslatableMarkup {
    *   (optional) An array with placeholder replacements, keyed by placeholder.
    *   See \Drupal\Component\Render\FormattableMarkup::placeholderFormat() for
    *   additional information about placeholders. Note that you do not need to
-   *   include @count in this array; this replacement is done automatically
-   *   for the plural cases.
+   *   include @count in this array; this replacement is done automatically.
    * @param array $options
    *   (optional) An associative array of additional options. See t() for
    *   allowed keys.
@@ -53,8 +47,14 @@ class PluralTranslatableMarkup extends TranslatableMarkup {
    *
    * @see \Drupal\Component\Render\FormattableMarkup::placeholderFormat()
    */
-  public function __construct($count, $singular, $plural, array $args = [], array $options = [], ?TranslationInterface $string_translation = NULL) {
-    $this->count = $count;
+  public function __construct(
+    protected $count,
+    $singular,
+    $plural,
+    array $args = [],
+    array $options = [],
+    ?TranslationInterface $string_translation = NULL,
+  ) {
     $translatable_string = implode(PoItem::DELIMITER, [$singular, $plural]);
     parent::__construct($translatable_string, $args, $options, $string_translation);
   }
@@ -76,7 +76,7 @@ class PluralTranslatableMarkup extends TranslatableMarkup {
    *   Based on the first character of the key, the value is escaped and/or
    *   themed. See \Drupal\Component\Render\FormattableMarkup. Note that you
    *   do not need to include @count in this array; this replacement is done
-   *   automatically for the plural cases.
+   *   automatically.
    * @param array $options
    *   An associative array of additional options. See t() for allowed keys.
    *

@@ -6,6 +6,7 @@ namespace Drupal\KernelTests;
 
 use Drupal\Component\FileCache\FileCacheFactory;
 use Drupal\Core\Database\Database;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\TestTools\Extension\Dump\DebugDump;
 use org\bovigo\vfs\vfsStream;
 use org\bovigo\vfs\visitor\vfsStreamStructureVisitor;
@@ -26,6 +27,7 @@ use Psr\Http\Client\ClientExceptionInterface;
 #[Group('Test')]
 #[Group('KernelTests')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class KernelTestBaseTest extends KernelTestBase {
 
   /**
@@ -241,7 +243,7 @@ class KernelTestBaseTest extends KernelTestBase {
   /**
    * Tests that a usable session is on the request.
    *
-   * @legacy-covers ::bootKernel
+   * @see ::bootKernel
    */
   public function testSessionOnRequest(): void {
     /** @var \Symfony\Component\HttpFoundation\Session\Session $session */
@@ -330,7 +332,7 @@ class KernelTestBaseTest extends KernelTestBase {
   /**
    * Tests database driver module enabled.
    *
-   * @legacy-covers ::bootEnvironment
+   * @see ::bootEnvironment
    */
   public function testDatabaseDriverModuleEnabled(): void {
     $module = Database::getConnection()->getProvider();

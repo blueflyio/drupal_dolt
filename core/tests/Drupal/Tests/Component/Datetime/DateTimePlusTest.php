@@ -65,9 +65,9 @@ class DateTimePlusTest extends TestCase {
   /**
    * Tests date diffs.
    *
-   * @param mixed $input1
+   * @param DateTimePlus $input1
    *   A DateTimePlus object.
-   * @param mixed $input2
+   * @param DateTimePlus|\DateTime|bool $input2
    *   Date argument for DateTimePlus::diff method.
    * @param bool $absolute
    *   Absolute flag for DateTimePlus::diff method.
@@ -83,9 +83,9 @@ class DateTimePlusTest extends TestCase {
   /**
    * Tests date diff exception caused by invalid input.
    *
-   * @param mixed $input1
+   * @param DateTimePlus $input1
    *   A DateTimePlus object.
-   * @param mixed $input2
+   * @param ?string $input2
    *   Date argument for DateTimePlus::diff method.
    * @param bool $absolute
    *   Absolute flag for DateTimePlus::diff method.
@@ -94,13 +94,14 @@ class DateTimePlusTest extends TestCase {
   public function testInvalidDateDiff(DateTimePlus $input1, ?string $input2, bool $absolute): void {
     $this->expectException(\BadMethodCallException::class);
     $this->expectExceptionMessageIs('Method Drupal\Component\Datetime\DateTimePlus::diff expects parameter 1 to be a \DateTime or \Drupal\Component\Datetime\DateTimePlus object');
+    // @phpstan-ignore argument.type
     $input1->diff($input2, $absolute);
   }
 
   /**
    * Tests creating dates from invalid array input.
    *
-   * @param mixed $input
+   * @param array $input
    *   Input argument for DateTimePlus.
    * @param string $timezone
    *   Timezone argument for DateTimePlus.
@@ -169,9 +170,9 @@ class DateTimePlusTest extends TestCase {
    * @param string $input
    *   Input argument for DateTimePlus().
    * @param array $initial
-   *   @see testTimestamp()
+   *   See ::testTimestamp().
    * @param array $transform
-   *   @see testTimestamp()
+   *   See ::testTimestamp().
    */
   #[DataProvider('providerTestDateTimestamp')]
   public function testDateTimestamp(string $input, array $initial, array $transform): void {
@@ -188,9 +189,9 @@ class DateTimePlusTest extends TestCase {
    * @param string|int $input
    *   The original input passed to the test method.
    * @param array $initial
-   *   @see testTimestamp()
+   *   See ::testTimestamp().
    * @param array $transform
-   *   @see testTimestamp()
+   *   See ::testTimestamp().
    *
    * @internal
    */
@@ -200,7 +201,7 @@ class DateTimePlusTest extends TestCase {
     $this->assertEquals($initial['expected_date'], $value, sprintf("Test new DateTimePlus(%s, %s): should be %s, found %s.", $input, $initial['timezone'], $initial['expected_date'], $value));
 
     // Check timezone name.
-    $value = $date->getTimeZone()->getName();
+    $value = $date->getTimezone()->getName();
     $this->assertEquals($initial['expected_timezone'], $value, sprintf("The current timezone is %s: should be %s.", $value, $initial['expected_timezone']));
 
     // Check offset.
@@ -215,7 +216,7 @@ class DateTimePlusTest extends TestCase {
     $this->assertEquals($transform['expected_date'], $value, sprintf("Test \$date->setTimezone(new \\DateTimeZone(%s)): should be %s, found %s.", $transform['timezone'], $transform['expected_date'], $value));
 
     // Check transformed timezone.
-    $value = $date->getTimeZone()->getName();
+    $value = $date->getTimezone()->getName();
     $this->assertEquals($transform['expected_timezone'], $value, sprintf("The current timezone should be %s, found %s.", $transform['expected_timezone'], $value));
 
     // Check transformed offset.
@@ -228,7 +229,7 @@ class DateTimePlusTest extends TestCase {
    *
    * @param string $input
    *   Input argument for DateTimePlus.
-   * @param string $timezone
+   * @param ?string $timezone
    *   Timezone argument for DateTimePlus.
    * @param string $format
    *   PHP date() type format for parsing the input.
@@ -238,7 +239,7 @@ class DateTimePlusTest extends TestCase {
    *   Expected output from DateTimePlus::format().
    */
   #[DataProvider('providerTestDateFormat')]
-  public function testDateFormat(string $input, $timezone, string $format, string $format_date, string $expected): void {
+  public function testDateFormat(string $input, ?string $timezone, string $format, string $format_date, string $expected): void {
     $date = DateTimePlus::createFromFormat($format, $input, $timezone);
     $value = $date->format($format_date);
     $this->assertEquals($expected, $value, sprintf("Test new DateTimePlus(%s, %s, %s): should be %s, found %s.", $input, $timezone, $format, $expected, $value));
@@ -247,9 +248,9 @@ class DateTimePlusTest extends TestCase {
   /**
    * Tests invalid date handling.
    *
-   * @param mixed $input
+   * @param string $input
    *   Input argument for DateTimePlus.
-   * @param string $timezone
+   * @param ?string $timezone
    *   Timezone argument for DateTimePlus.
    * @param string $format
    *   Format argument for DateTimePlus.
@@ -259,7 +260,7 @@ class DateTimePlusTest extends TestCase {
    *   The Exception subclass to expect to be thrown.
    */
   #[DataProvider('providerTestInvalidDates')]
-  public function testInvalidDates(string $input, $timezone, string $format, string $message, string $class): void {
+  public function testInvalidDates(string $input, ?string $timezone, string $format, string $message, string $class): void {
     $this->expectException($class);
     DateTimePlus::createFromFormat($format, $input, $timezone);
   }
@@ -269,9 +270,9 @@ class DateTimePlusTest extends TestCase {
    *
    * When specified or not.
    *
-   * @param mixed $input
+   * @param string|DateTimePlus $input
    *   Input argument for DateTimePlus.
-   * @param mixed $timezone
+   * @param string|\DateTimeZone|null $timezone
    *   Timezone argument for DateTimePlus.
    * @param string $expected_timezone
    *   Expected timezone returned from DateTimePlus::getTimezone::getName().
@@ -930,7 +931,7 @@ class DateTimePlusTest extends TestCase {
    * @param string[] $errors
    *   An array of error messages.
    *
-   * @legacy-covers ::__construct
+   * @see ::__construct
    */
   #[DataProvider('providerTestInvalidConstructor')]
   public function testInvalidConstructor(string $time, array $errors): void {
@@ -1044,7 +1045,7 @@ class DateTimePlusTest extends TestCase {
   /**
    * Tests that object methods are chainable.
    *
-   * @legacy-covers ::__call
+   * @see ::__call
    */
   public function testChainable(): void {
     $date = new DateTimePlus('now', 'Australia/Sydney');
@@ -1068,7 +1069,7 @@ class DateTimePlusTest extends TestCase {
   /**
    * Tests that non-chainable methods work.
    *
-   * @legacy-covers ::__call
+   * @see ::__call
    */
   public function testChainableNonChainable(): void {
     $datetime1 = new DateTimePlus('2009-10-11 12:00:00');
@@ -1081,12 +1082,13 @@ class DateTimePlusTest extends TestCase {
   /**
    * Tests that chained calls to non-existent functions throw an exception.
    *
-   * @legacy-covers ::__call
+   * @see ::__call
    */
   public function testChainableNonCallable(): void {
     $this->expectException(\BadMethodCallException::class);
     $this->expectExceptionMessageIs('Call to undefined method Drupal\Component\Datetime\DateTimePlus::nonexistent()');
     $date = new DateTimePlus('now', 'Australia/Sydney');
+    // @phpstan-ignore method.notFound
     $date->setTimezone(new \DateTimeZone('America/New_York'))->nonexistent();
   }
 
@@ -1113,6 +1115,15 @@ class DateTimePlusTest extends TestCase {
     $this->assertEquals('Europe/Berlin', $datetime->getTimezone()->getName());
     $this->assertEquals(1500000000, $date_time_plus->getTimestamp());
     $this->assertEquals('America/New_York', $date_time_plus->getTimezone()->getName());
+  }
+
+  /**
+   * Tests unserializing a payload whose $dateTimeObject is not a date.
+   */
+  public function testUnserializeWithInvalidDateTimeObject(): void {
+    $serialized = "O:38:\"Drupal\\Component\\Datetime\\DateTimePlus\":3:{s:11:\"\0*\0langcode\";N;s:9:\"\0*\0errors\";a:0:{}s:17:\"\0*\0dateTimeObject\";s:8:\"not-date\";}";
+    $this->expectException(\TypeError::class);
+    unserialize($serialized);
   }
 
 }

@@ -6,6 +6,7 @@ namespace Drupal\KernelTests\Core\Database;
 
 use Drupal\Core\Database\Query\InvalidMergeQueryException;
 use Drupal\Core\Database\Query\Merge;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -14,6 +15,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('Database')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class MergeTest extends DatabaseTestBase {
 
   /**
@@ -229,7 +231,7 @@ class MergeTest extends DatabaseTestBase {
   /**
    * Tests merge to string.
    *
-   * @legacy-covers \Drupal\Core\Database\Query\Merge::__toString
+   * @see \Drupal\Core\Database\Query\Merge::__toString
    */
   public function testMergeToString(): void {
     $this->expectException(\BadMethodCallException::class);

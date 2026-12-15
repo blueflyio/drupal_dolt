@@ -13,6 +13,7 @@ use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
 use Drupal\Tests\image\Kernel\ImageFieldCreationTrait;
 use Drupal\Tests\jsonapi\Kernel\JsonapiKernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -28,6 +29,7 @@ use Prophecy\Argument;
 #[Group('jsonapi')]
 #[Group('jsonapi_query')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment]
 class FilterTest extends JsonapiKernelTestBase {
 
   use ImageFieldCreationTrait;
@@ -68,7 +70,16 @@ class FilterTest extends JsonapiKernelTestBase {
    */
   protected function setUp(): void {
     parent::setUp();
+    $this->nodeStorage = $this->container->get('entity_type.manager')->getStorage('node');
+    $this->fieldResolver = $this->container->get('jsonapi.field_resolver');
+    $this->resourceTypeRepository = $this->container->get('jsonapi.resource_type.repository');
+  }
 
+  /**
+   * {@inheritdoc}
+   */
+  protected function setUpEnvironment(): void {
+    parent::setUpEnvironment();
     $this->setUpSchemas();
 
     $this->savePaintingType();
@@ -82,16 +93,12 @@ class FilterTest extends JsonapiKernelTestBase {
       ['colors' => ['yellow'], 'shapes' => ['triangle'], 'title' => 'DO_NOT_FIND'],
       ['colors' => ['orange'], 'shapes' => ['square'], 'title' => 'DO_NOT_FIND'],
     ]);
-
-    $this->nodeStorage = $this->container->get('entity_type.manager')->getStorage('node');
-    $this->fieldResolver = $this->container->get('jsonapi.field_resolver');
-    $this->resourceTypeRepository = $this->container->get('jsonapi.resource_type.repository');
   }
 
   /**
    * Tests invalid filter path due to missing property name.
    *
-   * @legacy-covers ::queryCondition
+   * @see ::queryCondition
    */
   public function testInvalidFilterPathDueToMissingPropertyName(): void {
     $this->expectException(CacheableBadRequestHttpException::class);
@@ -103,7 +110,7 @@ class FilterTest extends JsonapiKernelTestBase {
   /**
    * Tests invalid filter path due to missing property name reference field with meta properties.
    *
-   * @legacy-covers ::queryCondition
+   * @see ::queryCondition
    */
   public function testInvalidFilterPathDueToMissingPropertyNameReferenceFieldWithMetaProperties(): void {
     $this->expectException(CacheableBadRequestHttpException::class);
@@ -115,7 +122,7 @@ class FilterTest extends JsonapiKernelTestBase {
   /**
    * Tests invalid filter path due missing meta prefix reference field with meta properties.
    *
-   * @legacy-covers ::queryCondition
+   * @see ::queryCondition
    */
   public function testInvalidFilterPathDueMissingMetaPrefixReferenceFieldWithMetaProperties(): void {
     $this->expectException(CacheableBadRequestHttpException::class);
@@ -127,7 +134,7 @@ class FilterTest extends JsonapiKernelTestBase {
   /**
    * Tests invalid filter path due to missing property name reference field without meta properties.
    *
-   * @legacy-covers ::queryCondition
+   * @see ::queryCondition
    */
   public function testInvalidFilterPathDueToMissingPropertyNameReferenceFieldWithoutMetaProperties(): void {
     $this->expectException(CacheableBadRequestHttpException::class);
@@ -139,7 +146,7 @@ class FilterTest extends JsonapiKernelTestBase {
   /**
    * Tests invalid filter path due to nonexistent property.
    *
-   * @legacy-covers ::queryCondition
+   * @see ::queryCondition
    */
   public function testInvalidFilterPathDueToNonexistentProperty(): void {
     $this->expectException(CacheableBadRequestHttpException::class);
@@ -151,7 +158,7 @@ class FilterTest extends JsonapiKernelTestBase {
   /**
    * Tests invalid filter path due to elided sole property.
    *
-   * @legacy-covers ::queryCondition
+   * @see ::queryCondition
    */
   public function testInvalidFilterPathDueToElidedSoleProperty(): void {
     $this->expectException(CacheableBadRequestHttpException::class);

@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\ckeditor5\Kernel;
 
-// cspell:ignore Sofie Deutsch doo
+// cspell:ignore Sofie Deutsch
 
 use Drupal\ckeditor5\Controller\EntityLinkSuggestionsController;
 use Drupal\language\Entity\ConfigurableLanguage;
 use Drupal\node\Entity\Node;
 use Drupal\taxonomy\Entity\Term;
 use Drupal\taxonomy\Entity\Vocabulary;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\user\Entity\User;
 use Drupal\editor\Entity\Editor;
 use Drupal\node\Entity\NodeType;
@@ -30,6 +31,7 @@ use Symfony\Component\HttpFoundation\Request;
 #[Group('ckeditor5')]
 #[CoversClass(EntityLinkSuggestionsController::class)]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class EntityLinkSuggestionTest extends KernelTestBase {
 
   use CKEditor5ValidationTestTrait;
@@ -388,6 +390,43 @@ class EntityLinkSuggestionTest extends KernelTestBase {
     $this->assertArrayHasKey('suggestions', $data);
     $this->assertIsArray($data['suggestions']);
     $this->assertSame($expected, $data['suggestions']);
+  }
+
+  /**
+   * Tests that entity labels with HTML characters are properly escaped.
+   */
+  public function testLabelXssSanitization(): void {
+    // Create a node with a title containing a potential XSS payload.
+    $malicious_title = 'Test Node <script>alert(1)</script>';
+    $node = Node::create([
+      'type' => 'page',
+      'title' => $malicious_title,
+    ]);
+    $node->setCreatedTime(1695058272);
+    $node->save();
+
+    $editor = Editor::load('test_format');
+    $controller = EntityLinkSuggestionsController::create($this->container);
+
+    // Simulate an autocomplete request as sent by the CKEditor frontend.
+    // The URL path is irrelevant in a kernel test (no HTTP routing occurs).
+    $request = Request::create('/irrelevant-in-kernel-test');
+    $request->query->set('q', 'Test Node');
+    $request->query->set('hostEntityTypeId', 'node');
+    $request->query->set('hostEntityLangcode', 'en');
+    $response = $controller->suggestions($request, $editor);
+
+    $this->assertInstanceOf(JsonResponse::class, $response);
+    $data = json_decode($response->getContent(), TRUE);
+    $this->assertArrayHasKey('suggestions', $data);
+    $this->assertNotEmpty($data['suggestions']);
+
+    $suggestion = $data['suggestions'][0];
+
+    // The label must be HTML-escaped, not raw HTML.
+    $this->assertSame('Test Node &lt;script&gt;alert(1)&lt;/script&gt;', $suggestion['label']);
+    // Verify the raw XSS payload is not present.
+    $this->assertStringNotContainsString('<script>', $suggestion['label']);
   }
 
 }

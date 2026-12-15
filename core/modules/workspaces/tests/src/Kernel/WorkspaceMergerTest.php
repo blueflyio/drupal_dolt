@@ -8,6 +8,7 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\node\Traits\ContentTypeCreationTrait;
 use Drupal\Tests\node\Traits\NodeCreationTrait;
 use Drupal\Tests\user\Traits\UserCreationTrait;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\workspaces\WorkspaceMerger;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -20,6 +21,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversClass(WorkspaceMerger::class)]
 #[Group('workspaces')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class WorkspaceMergerTest extends KernelTestBase {
 
   use ContentTypeCreationTrait;
@@ -69,11 +71,11 @@ class WorkspaceMergerTest extends KernelTestBase {
   /**
    * Tests workspace merging.
    *
-   * @legacy-covers ::merge
-   * @legacy-covers ::getNumberOfChangesOnSource
-   * @legacy-covers ::getNumberOfChangesOnTarget
-   * @legacy-covers ::getDifferringRevisionIdsOnSource
-   * @legacy-covers ::getDifferringRevisionIdsOnTarget
+   * @see ::merge
+   * @see ::getNumberOfChangesOnSource
+   * @see ::getNumberOfChangesOnTarget
+   * @see ::getDifferringRevisionIdsOnSource
+   * @see ::getDifferringRevisionIdsOnTarget
    */
   public function testWorkspaceMerger(): void {
     $this->initializeWorkspacesModule();

@@ -12,6 +12,7 @@ use Drupal\jsonapi\Revisions\VersionNegotiator;
 use Drupal\node\Entity\Node;
 use Drupal\node\Entity\NodeType;
 use Drupal\Tests\jsonapi\Kernel\JsonapiKernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\user\Entity\User;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -25,6 +26,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversClass(VersionNegotiator::class)]
 #[Group('jsonapi')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class VersionNegotiatorTest extends JsonapiKernelTestBase {
 
   /**
@@ -127,7 +129,7 @@ class VersionNegotiatorTest extends JsonapiKernelTestBase {
   /**
    * Tests old revision.
    *
-   * @legacy-covers \Drupal\jsonapi\Revisions\VersionById::getRevision
+   * @see \Drupal\jsonapi\Revisions\VersionById::getRevision
    */
   public function testOldRevision(): void {
     $revision = $this->versionNegotiator->getRevision($this->node, 'id:' . $this->nodePreviousRevisionId);
@@ -138,7 +140,7 @@ class VersionNegotiatorTest extends JsonapiKernelTestBase {
   /**
    * Tests invalid revision id.
    *
-   * @legacy-covers \Drupal\jsonapi\Revisions\VersionById::getRevision
+   * @see \Drupal\jsonapi\Revisions\VersionById::getRevision
    */
   public function testInvalidRevisionId(): void {
     $this->expectException(CacheableNotFoundHttpException::class);
@@ -149,7 +151,7 @@ class VersionNegotiatorTest extends JsonapiKernelTestBase {
   /**
    * Tests latest version.
    *
-   * @legacy-covers \Drupal\jsonapi\Revisions\VersionByRel::getRevision
+   * @see \Drupal\jsonapi\Revisions\VersionByRel::getRevision
    */
   public function testLatestVersion(): void {
     $revision = $this->versionNegotiator->getRevision($this->node, 'rel:' . VersionByRel::LATEST_VERSION);
@@ -160,7 +162,7 @@ class VersionNegotiatorTest extends JsonapiKernelTestBase {
   /**
    * Tests current version.
    *
-   * @legacy-covers \Drupal\jsonapi\Revisions\VersionByRel::getRevision
+   * @see \Drupal\jsonapi\Revisions\VersionByRel::getRevision
    */
   public function testCurrentVersion(): void {
     $revision = $this->versionNegotiator->getRevision($this->node, 'rel:' . VersionByRel::WORKING_COPY);
@@ -172,7 +174,7 @@ class VersionNegotiatorTest extends JsonapiKernelTestBase {
   /**
    * Tests invalid revision rel.
    *
-   * @legacy-covers \Drupal\jsonapi\Revisions\VersionByRel::getRevision
+   * @see \Drupal\jsonapi\Revisions\VersionByRel::getRevision
    */
   public function testInvalidRevisionRel(): void {
     $this->expectException(CacheableBadRequestHttpException::class);

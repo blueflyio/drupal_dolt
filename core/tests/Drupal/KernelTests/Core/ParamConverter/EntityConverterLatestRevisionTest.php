@@ -10,6 +10,7 @@ use Drupal\entity_test\Entity\EntityTestMulRev;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\language\Entity\ConfigurableLanguage;
 use Drupal\Tests\user\Traits\UserCreationTrait;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -20,6 +21,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversClass(EntityConverter::class)]
 #[Group('ParamConverter')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class EntityConverterLatestRevisionTest extends KernelTestBase {
 
   use UserCreationTrait;
@@ -196,7 +198,7 @@ class EntityConverterLatestRevisionTest extends KernelTestBase {
   /**
    * Tests an entity route parameter having 'bundle' definition property.
    *
-   * @legacy-covers ::convert
+   * @see ::convert
    */
   public function testRouteParamWithBundleDefinition(): void {
     $entity1 = EntityTestMulRev::create([

@@ -6,6 +6,7 @@ namespace Drupal\Tests\system\Kernel\Theme;
 
 use Drupal\Core\Theme\ThemeInitializationInterface;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -15,6 +16,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('Theme')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class ThemeDeprecationTest extends KernelTestBase {
 
   /**
@@ -24,7 +26,7 @@ class ThemeDeprecationTest extends KernelTestBase {
   public function testThemeExtensionDeprecation(): void {
     \Drupal::service('theme_installer')->install(['test_theme_discovery_deprecation']);
     \Drupal::theme()->setActiveTheme(\Drupal::service(ThemeInitializationInterface::class)->initTheme('test_theme_discovery_deprecation'));
-    $this->expectUserDeprecationMessage('Using test_theme_discovery_deprecation.theme is deprecated in drupal:11.5.0 and is removed from drupal:13.0.0. Use classes instead. See https://www.drupal.org/node/3581222');
+    $this->expectUserDeprecationMessage('Code in test_theme_discovery_deprecation.theme is deprecated in drupal:11.5.0 and must be converted before drupal:13.0.0. Use classes instead. See https://www.drupal.org/node/3581222');
   }
 
 }

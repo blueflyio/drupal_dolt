@@ -9,6 +9,7 @@ use Drupal\fixture_manipulator\ActiveFixtureManipulator;
 use Drupal\package_manager\Event\PreCreateEvent;
 use Drupal\package_manager\ValidationResult;
 use Drupal\package_manager\Validator\ComposerPatchesValidator;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -23,6 +24,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[Group('#slow')]
 #[CoversClass(ComposerPatchesValidator::class)]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class ComposerPatchesValidatorPreCreateTest extends PackageManagerKernelTestBase {
 
   use StringTranslationTrait;
@@ -32,20 +34,6 @@ class ComposerPatchesValidatorPreCreateTest extends PackageManagerKernelTestBase
   const EXTRA_EXIT_ON_PATCH_FAILURE = 2;
   const REQUIRE_PACKAGE_FROM_ROOT = 4;
   const REQUIRE_PACKAGE_INDIRECTLY = 8;
-
-  /**
-   * {@inheritdoc}
-   */
-  protected function setUp(): void {
-    parent::setUp();
-
-    // The composer-patches plugin is not allowed by default.
-    $this->config('package_manager.settings')
-      ->set('additional_trusted_composer_plugins', [
-        'cweagans/composer-patches',
-      ])
-      ->save();
-  }
 
   /**
    * Data provider for testErrorDuringPreCreate().

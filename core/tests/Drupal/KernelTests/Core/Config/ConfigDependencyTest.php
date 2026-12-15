@@ -7,6 +7,7 @@ namespace Drupal\KernelTests\Core\Config;
 use Drupal\Core\Config\ConfigManager;
 use Drupal\entity_test\Entity\EntityTest;
 use Drupal\KernelTests\Core\Entity\EntityKernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\user\Entity\Role;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -19,6 +20,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversClass(ConfigManager::class)]
 #[Group('config')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class ConfigDependencyTest extends EntityKernelTestBase {
 
   /**
@@ -420,8 +422,8 @@ class ConfigDependencyTest extends EntityKernelTestBase {
   /**
    * Tests config entity uninstall third party.
    *
-   * @legacy-covers ::uninstall
-   * @legacy-covers ::getConfigEntitiesToChangeOnDependencyRemoval
+   * @see ::uninstall
+   * @see ::getConfigEntitiesToChangeOnDependencyRemoval
    */
   public function testConfigEntityUninstallThirdParty(): void {
     /** @var \Drupal\Core\Config\ConfigManagerInterface $config_manager */

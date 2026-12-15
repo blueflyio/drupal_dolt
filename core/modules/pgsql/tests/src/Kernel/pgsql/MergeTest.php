@@ -7,6 +7,7 @@ namespace Drupal\Tests\pgsql\Kernel\pgsql;
 use Drupal\Core\Database\Database;
 use Drupal\Core\Database\Query\Merge;
 use Drupal\KernelTests\Core\Database\DriverSpecificDatabaseTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -21,6 +22,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('Database')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class MergeTest extends DriverSpecificDatabaseTestBase {
 
   /**
@@ -59,7 +61,7 @@ class MergeTest extends DriverSpecificDatabaseTestBase {
   public function testMergeExecutesSingleStatement(): void {
     // Merge-insert: the key does not exist yet.
     $result = NULL;
-    $queries = $this->getLoggedQueries(function () use (&$result) {
+    $queries = $this->getLoggedQueries(function () use (&$result): void {
       $result = $this->connection->merge('test_people')
         ->key('job', 'Presenter')
         ->fields(['age' => 31, 'name' => 'Tiffany'])
@@ -70,7 +72,7 @@ class MergeTest extends DriverSpecificDatabaseTestBase {
     $this->assertStringContainsString('MERGE INTO', $queries[0]);
 
     // Merge-update: the same statement now matches the existing row.
-    $queries = $this->getLoggedQueries(function () use (&$result) {
+    $queries = $this->getLoggedQueries(function () use (&$result): void {
       $result = $this->connection->merge('test_people')
         ->key('job', 'Presenter')
         ->fields(['age' => 32, 'name' => 'Tiffany'])
@@ -90,7 +92,7 @@ class MergeTest extends DriverSpecificDatabaseTestBase {
    */
   public function testMergeMatchedWithoutUpdate(): void {
     $result = FALSE;
-    $queries = $this->getLoggedQueries(function () use (&$result) {
+    $queries = $this->getLoggedQueries(function () use (&$result): void {
       $result = $this->connection->merge('test_people')
         ->key('job', 'Speaker')
         ->execute();
@@ -181,7 +183,7 @@ class MergeTest extends DriverSpecificDatabaseTestBase {
    */
   public function testMergeSerialFieldFallback(): void {
     $result = NULL;
-    $queries = $this->getLoggedQueries(function () use (&$result) {
+    $queries = $this->getLoggedQueries(function () use (&$result): void {
       $result = $this->connection->merge('test')
         ->key('id', 999)
         ->fields(['name' => 'David', 'age' => 40, 'job' => 'Developer'])
@@ -208,7 +210,7 @@ class MergeTest extends DriverSpecificDatabaseTestBase {
    */
   public function testMergeWithoutInsertFieldsFallback(): void {
     $result = NULL;
-    $queries = $this->getLoggedQueries(function () use (&$result) {
+    $queries = $this->getLoggedQueries(function () use (&$result): void {
       $result = $this->connection->merge('test_people')
         ->condition('job', 'Speaker')
         ->updateFields(['age' => 31])

@@ -6,6 +6,7 @@ namespace Drupal\KernelTests\Core\Config;
 
 use Drupal\Core\Config\Schema\SchemaCheckTrait;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -15,6 +16,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('config')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment]
 class SchemaCheckTraitTest extends KernelTestBase {
 
   use SchemaCheckTrait;
@@ -36,8 +38,15 @@ class SchemaCheckTraitTest extends KernelTestBase {
    */
   protected function setUp(): void {
     parent::setUp();
-    $this->installConfig(['config_test', 'config_schema_test']);
     $this->typedConfig = \Drupal::service('config.typed');
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function setUpEnvironment(): void {
+    parent::setUpEnvironment();
+    $this->installConfig(['config_test', 'config_schema_test']);
   }
 
   /**
@@ -82,7 +91,7 @@ class SchemaCheckTraitTest extends KernelTestBase {
     // @see \Drupal\Core\Config\Schema\SchemaCheckTrait::checkValue()
     $expected_storage_null_check_errors = [
       // TRICKY: `_core` is added during installation even if it is absent from
-      // core/modules/config/tests/config_test/config/install/config_test.dynamic.dotted.default.yml.
+      // core/modules/config/tests/modules/config_test/config/install/config_test.dynamic.dotted.default.yml.
       // @see \Drupal\Core\Config\ConfigInstaller::createConfiguration()
       'config_test.types:_core' => 'variable type is NULL but applied schema class is Drupal\Core\Config\Schema\Mapping',
       'config_test.types:array' => 'variable type is NULL but applied schema class is Drupal\Core\Config\Schema\Sequence',
@@ -126,10 +135,10 @@ class SchemaCheckTraitTest extends KernelTestBase {
     // 2. missing required keys now trigger validation errors, except when
     //    `requiredKey: false` is set.
     // @see `type: config_test.types.fully_validatable`
-    // @see core/modules/config/tests/config_test/config/schema/config_test.schema.yml
+    // @see core/modules/config/tests/modules/config_test/config/schema/config_test.schema.yml
     $expected_storage_null_check_errors = [
       // TRICKY: `_core` is added during installation even if it is absent from
-      // core/modules/config/tests/config_test/config/install/config_test.dynamic.dotted.default.yml.
+      // core/modules/config/tests/modules/config_test/config/install/config_test.dynamic.dotted.default.yml.
       // @see \Drupal\Core\Config\ConfigInstaller::createConfiguration()
       'config_test.types.fully_validatable:_core' => 'variable type is NULL but applied schema class is Drupal\Core\Config\Schema\Mapping',
       'config_test.types.fully_validatable:array' => 'variable type is NULL but applied schema class is Drupal\Core\Config\Schema\Sequence',

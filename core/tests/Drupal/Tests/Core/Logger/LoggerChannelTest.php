@@ -33,9 +33,9 @@ class LoggerChannelTest extends UnitTestCase {
    * @param bool $account
    *   Whether to pass an account to the channel under test.
    *
-   * @legacy-covers ::log
-   * @legacy-covers ::setCurrentUser
-   * @legacy-covers ::setRequestStack
+   * @see ::log
+   * @see ::setCurrentUser
+   * @see ::setRequestStack
    */
   #[DataProvider('providerTestLog')]
   public function testLog(callable $expected, bool $request = FALSE, bool $account = FALSE): void {
@@ -83,8 +83,8 @@ class LoggerChannelTest extends UnitTestCase {
   /**
    * Tests LoggerChannel::addLoggers().
    *
-   * @legacy-covers ::addLogger
-   * @legacy-covers ::sortLoggers
+   * @see ::addLogger
+   * @see ::sortLoggers
    */
   public function testSortLoggers(): void {
     $channel = new LoggerChannel($this->randomMachineName());
@@ -188,19 +188,15 @@ class NaughtyRecursiveLogger implements LoggerInterface {
   use LoggerTrait;
 
   /**
-   * The logger channel.
-   */
-  protected LoggerChannel $channel;
-
-  /**
    * The message to log.
    *
    * @var string|\Stringable
    */
   protected $message;
 
-  public function __construct(LoggerChannel $channel) {
-    $this->channel = $channel;
+  public function __construct(
+    protected LoggerChannel $channel,
+  ) {
   }
 
   public function log($level, string|\Stringable $message, array $context = []): void {

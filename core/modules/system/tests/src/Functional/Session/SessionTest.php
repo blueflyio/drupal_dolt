@@ -30,9 +30,9 @@ class SessionTest extends BrowserTestBase {
   /**
    * Tests session writing and regeneration.
    *
-   * @legacy-covers \Drupal\Core\Session\WriteSafeSessionHandler::setSessionWritable
-   * @legacy-covers \Drupal\Core\Session\WriteSafeSessionHandler::isSessionWritable
-   * @legacy-covers \Drupal\Core\Session\SessionManager::regenerate
+   * @see \Drupal\Core\Session\WriteSafeSessionHandler::setSessionWritable
+   * @see \Drupal\Core\Session\WriteSafeSessionHandler::isSessionWritable
+   * @see \Drupal\Core\Session\SessionManager::regenerate
    */
   public function testSessionSaveRegenerate(): void {
     $session_handler = $this->container->get('session_handler.write_safe');
@@ -120,7 +120,6 @@ class SessionTest extends BrowserTestBase {
     $session_cookie_name = $this->getSessionName();
     $session_cookie_value = $session->getCookie($session_cookie_name);
     $session->restart();
-    $this->initFrontPage();
     // Session restart always resets all the cookies by design, so we need to
     // add the old session cookie again.
     $session->setCookie($session_cookie_name, $session_cookie_value);
@@ -184,7 +183,7 @@ class SessionTest extends BrowserTestBase {
   /**
    * Tests that an invalid session ID in the cookie is rejected.
    *
-   * @legacy-covers \Drupal\Core\Session\SessionManager::start
+   * @see \Drupal\Core\Session\SessionManager::start
    */
   public function testAnonymousSessionFixation(): void {
 
@@ -199,7 +198,6 @@ class SessionTest extends BrowserTestBase {
     $initial_session_cookie_value = $mink->getCookie($session_cookie_name);
 
     $mink->restart();
-    $this->initFrontPage();
     // Session restart always resets all the cookies by design, so we
     // set an arbitrary session_id in the cookie for the next request.
     $invalid_session_cookie_value = bin2hex($this->randomMachineName(13));

@@ -8,16 +8,21 @@ use Drupal\Component\Utility\NestedArray;
 use Drupal\Core\Ajax\AjaxResponse;
 use Drupal\Core\Ajax\ReplaceCommand;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\Core\PrivateKey;
 use Drupal\Core\Render\Attribute\FormElement;
 use Drupal\Core\Render\Element;
 use Drupal\Core\Render\Element\FormElementBase;
+use Drupal\Core\Render\RendererInterface;
+use Drupal\Core\Security\Attribute\TrustedCallback;
+use Drupal\Core\Security\StaticTrustedCallbackHelper;
+use Drupal\Core\Security\TrustedCallbackInterface;
+use Drupal\Core\Security\UntrustedCallbackException;
 use Drupal\Core\Site\Settings;
 use Drupal\Core\Url;
 use Drupal\file\Entity\File;
+use Drupal\file\FileUsage\FileUsageInterface;
 use Drupal\file\Upload\ManagedFileElementHelper;
 use Symfony\Component\HttpFoundation\Request;
-
-// cspell:ignore filefield
 
 /**
  * Provides an AJAX/progress aware widget for uploading and saving a file.
@@ -96,7 +101,18 @@ class ManagedFile extends FormElementBase {
         // functionality to allow File fields to be extended through FAPI.
         if (isset($element['#file_value_callbacks'])) {
           foreach ($element['#file_value_callbacks'] as $callback) {
-            $callback($element, $input, $form_state);
+            $message = sprintf(
+              'Using ManagedFile element #file_value_callbacks callbacks that are not tagged with the %s attribute, not methods of a class that implements %s, and not anonymous functions is deprecated in drupal:12.1.0 and will throw an exception in drupal:13.0.0. The callback was %%s. See https://www.drupal.org/node/3620771',
+              TrustedCallback::class,
+              TrustedCallbackInterface::class,
+            );
+            try {
+              StaticTrustedCallbackHelper::callback($callback, [&$element, $input, $form_state], $message);
+            }
+            catch (UntrustedCallbackException $e) {
+              @trigger_error($e->getMessage(), E_USER_DEPRECATED);
+              $callback($element, $input, $form_state);
+            }
           }
         }
 
@@ -125,7 +141,7 @@ class ManagedFile extends FormElementBase {
                 elseif (\Drupal::currentUser()->isAnonymous()) {
                   $parents = array_merge($element['#parents'], ['file_' . $file->id(), 'fid_token']);
                   $token = NestedArray::getValue($form_state->getUserInput(), $parents);
-                  $file_hmac = Crypt::hmacBase64('file-' . $file->id(), \Drupal::service('private_key')->get() . Settings::getHashSalt());
+                  $file_hmac = Crypt::hmacBase64('file-' . $file->id(), \Drupal::service(PrivateKey::class)->get() . Settings::getHashSalt());
                   if ($token === NULL || !hash_equals($file_hmac, $token)) {
                     $force_default = TRUE;
                     break;
@@ -187,8 +203,7 @@ class ManagedFile extends FormElementBase {
    *   The ajax response of the ajax upload.
    */
   public static function uploadAjaxCallback(&$form, FormStateInterface &$form_state, Request $request) {
-    /** @var \Drupal\Core\Render\RendererInterface $renderer */
-    $renderer = \Drupal::service('renderer');
+    $renderer = \Drupal::service(RendererInterface::class);
 
     $form_parents = explode('/', $request->query->get('element_parents'));
 
@@ -351,7 +366,7 @@ class ManagedFile extends FormElementBase {
         if ($element['#multiple']) {
           $element['file_' . $delta]['selected'] = [
             '#type' => 'checkbox',
-            '#title' => \Drupal::service('renderer')->renderInIsolation($file_link),
+            '#title' => \Drupal::service(RendererInterface::class)->renderInIsolation($file_link),
           ];
         }
         else {
@@ -365,7 +380,7 @@ class ManagedFile extends FormElementBase {
         if ($file->isTemporary() && \Drupal::currentUser()->isAnonymous()) {
           $element['file_' . $delta]['fid_token'] = [
             '#type' => 'hidden',
-            '#value' => Crypt::hmacBase64('file-' . $delta, \Drupal::service('private_key')->get() . Settings::getHashSalt()),
+            '#value' => Crypt::hmacBase64('file-' . $delta, \Drupal::service(PrivateKey::class)->get() . Settings::getHashSalt()),
           ];
         }
       }
@@ -479,7 +494,7 @@ class ManagedFile extends FormElementBase {
    *   The file usage service.
    */
   protected static function fileUsage() {
-    return \Drupal::service('file.usage');
+    return \Drupal::service(FileUsageInterface::class);
   }
 
   /**

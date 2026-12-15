@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\KernelTests;
 
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -16,6 +17,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[Group('Test')]
 #[Group('KernelTests')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment]
 class KernelTestBaseShutdownTest extends KernelTestBase {
 
   /**
@@ -44,7 +46,7 @@ class KernelTestBaseShutdownTest extends KernelTestBase {
   /**
    * Tests shutdown function.
    *
-   * @legacy-covers ::assertPostConditions
+   * @see ::assertPostConditions
    */
   public function testShutdownFunction(): void {
     $this->expectedShutdownCalled = ['shutdownFunction', 'shutdownFunction2'];
@@ -54,7 +56,7 @@ class KernelTestBaseShutdownTest extends KernelTestBase {
   /**
    * Tests no shutdown function.
    *
-   * @legacy-covers ::assertPostConditions
+   * @see ::assertPostConditions
    */
   public function testNoShutdownFunction(): void {
     $this->expectedShutdownCalled = [];

@@ -9,6 +9,7 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\language\Entity\ConfigurableLanguage;
 use Drupal\Tests\user\Traits\UserCreationTrait;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\workspaces\Entity\Workspace;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -18,6 +19,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('workspaces')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class WorkspaceEntityRepositoryTest extends KernelTestBase {
 
   use UserCreationTrait;
@@ -71,8 +73,8 @@ class WorkspaceEntityRepositoryTest extends KernelTestBase {
   /**
    * Tests retrieving active variants in a workspace.
    *
-   * @legacy-covers \Drupal\Core\Entity\EntityRepository::getActive
-   * @legacy-covers \Drupal\Core\Entity\EntityRepository::getActiveMultiple
+   * @see \Drupal\Core\Entity\EntityRepository::getActive
+   * @see \Drupal\Core\Entity\EntityRepository::getActiveMultiple
    */
   public function testGetActive(): void {
     $en_contexts = ['langcode' => 'en'];

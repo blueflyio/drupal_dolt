@@ -4,18 +4,24 @@ declare(strict_types=1);
 
 namespace Drupal\PHPStan\Rules;
 
-// cspell:ignore analyse testdox
+// cspell:ignore testdox
 
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\BrowserTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\InClassNode;
+use PHPStan\Reflection\ClassReflection;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\Rule;
 use PHPStan\Rules\RuleErrorBuilder;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversTrait;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\UsesClass;
+use PHPUnit\Framework\Attributes\UsesTrait;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -101,6 +107,13 @@ final class TestClassClassMetadata implements Rule {
             ->build();
         }
       }
+      // The attribute is not inherited, so on a base class it does nothing.
+      if ($this->countShareEnvironment($class) > 0) {
+        $fails[] = RuleErrorBuilder::message("Abstract test class {$class->getName()} must not add attribute " . ShareEnvironment::class . ". The attribute is not inherited, so declare it in concrete test classes only.")
+          ->identifier('abstractTestClass.metadataForbidden')
+          ->line($node->getStartLine())
+          ->build();
+      }
 
       $resolvedPhpDoc = $class->getResolvedPhpDoc();
       if ($resolvedPhpDoc) {
@@ -146,14 +159,49 @@ final class TestClassClassMetadata implements Rule {
           case RunTestsInSeparateProcesses::class:
             $has_run_in_separate_process_attribute = TRUE;
             break;
+
+          // PHPUnit 12 rejects a trait in these attributes, but only when it
+          // collects code coverage, which core's CI doesn't for most tests.
+          case CoversClass::class:
+          case UsesClass::class:
+            $replacement = $attribute->getName() === CoversClass::class ? CoversTrait::class : UsesTrait::class;
+            foreach ($attribute->getArgumentTypes()['className']->getConstantStrings() as $name) {
+              if ($this->reflectionProvider->hasClass($name->getValue()) && $this->reflectionProvider->getClass($name->getValue())->isTrait()) {
+                $fails[] = RuleErrorBuilder::message("Test class {$class->getName()} must use attribute \\{$replacement}, not \\{$attribute->getName()}, for trait {$name->getValue()}.")
+                  ->identifier('testClass.traitInClassAttribute')
+                  ->line($node->getStartLine())
+                  ->build();
+              }
+            }
+            break;
         }
       }
+      $is_kernel_test = $class->isSubclassOfClass($this->reflectionProvider->getClass(KernelTestBase::class));
       $should_run_in_separate_process =
-        $class->isSubclassOfClass($this->reflectionProvider->getClass(BrowserTestBase::class)) ||
-        $class->isSubclassOfClass($this->reflectionProvider->getClass(KernelTestBase::class));
+        $is_kernel_test ||
+        $class->isSubclassOfClass($this->reflectionProvider->getClass(BrowserTestBase::class));
       if ($should_run_in_separate_process && !$has_run_in_separate_process_attribute) {
         $fails[] = RuleErrorBuilder::message("Test class {$class->getName()} must have attribute \PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses.")
           ->identifier('testClass.missingAttribute.RunTestsInSeparateProcesses')
+          ->line($node->getStartLine())
+          ->build();
+      }
+      $share_environment_count = $this->countShareEnvironment($class);
+      if ($is_kernel_test && $share_environment_count === 0) {
+        $fails[] = RuleErrorBuilder::message("Kernel test class {$class->getName()} must have attribute \\" . ShareEnvironment::class . ". Add #[ShareEnvironment], or #[ShareEnvironment(FALSE)] if the class cannot share its environment.")
+          ->identifier('testClass.missingAttribute.ShareEnvironment')
+          ->line($node->getStartLine())
+          ->build();
+      }
+      if ($is_kernel_test && $share_environment_count > 1) {
+        $fails[] = RuleErrorBuilder::message("Kernel test class {$class->getName()} must add attribute " . ShareEnvironment::class . " only once.")
+          ->identifier('testClass.metadataForbidden')
+          ->line($node->getStartLine())
+          ->build();
+      }
+      if (!$is_kernel_test && $share_environment_count > 0) {
+        $fails[] = RuleErrorBuilder::message("Test class {$class->getName()} must not add attribute " . ShareEnvironment::class . ". Only kernel test classes can share their environment.")
+          ->identifier('testClass.metadataForbidden')
           ->line($node->getStartLine())
           ->build();
       }
@@ -167,6 +215,26 @@ final class TestClassClassMetadata implements Rule {
     }
 
     return $fails;
+  }
+
+  /**
+   * Counts the ShareEnvironment attributes on a class.
+   *
+   * @param \PHPStan\Reflection\ClassReflection $class
+   *   The class to check.
+   *
+   * @return int
+   *   The number of ShareEnvironment attributes, with or without arguments.
+   *
+   * @see \Drupal\TestTools\Attribute\ShareEnvironment::isEnabledFor()
+   */
+  private function countShareEnvironment(ClassReflection $class): int {
+    // This does not use "ClassReflection::getAttributes()", which is what the
+    // other attribute checks loop over. PHPStan keeps an attribute that has
+    // arguments only when it can reflect the attribute class, and it does not
+    // autoload the test namespaces, so "#[ShareEnvironment(FALSE)]" is dropped
+    // from that list and only "#[ShareEnvironment]" is in it.
+    return count($class->getNativeReflection()->getAttributes(ShareEnvironment::class));
   }
 
 }

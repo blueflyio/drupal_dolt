@@ -7,6 +7,7 @@ namespace Drupal\Tests\workspaces\Kernel;
 use Drupal\Core\Entity\ContentEntityTypeInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\user\Traits\UserCreationTrait;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\workspaces\Entity\Workspace;
 use Drupal\workspaces\WorkspaceTracker;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -20,6 +21,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversClass(WorkspaceTracker::class)]
 #[Group('workspaces')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class WorkspaceTrackerTest extends KernelTestBase {
 
   use UserCreationTrait;
@@ -86,8 +88,8 @@ class WorkspaceTrackerTest extends KernelTestBase {
    * @param array $entity_values
    *   An array of values for the entities created in this test.
    *
-   * @legacy-covers ::getTrackedEntities
-   * @legacy-covers ::getAssociatedRevisions
+   * @see ::getTrackedEntities
+   * @see ::getAssociatedRevisions
    */
   #[DataProvider('getEntityTypeIds')]
   public function testWorkspaceAssociation(string $entity_type_id, array $entity_values): void {
@@ -205,7 +207,7 @@ class WorkspaceTrackerTest extends KernelTestBase {
   /**
    * Tests the count of revisions returned for tracked entities listing.
    *
-   * @legacy-covers ::getTrackedEntitiesForListing
+   * @see ::getTrackedEntitiesForListing
    */
   public function testWorkspaceAssociationForListing(): void {
     $this->switchToWorkspace($this->workspaces['stage']->id());
@@ -215,7 +217,7 @@ class WorkspaceTrackerTest extends KernelTestBase {
       $this->createEntity($entity_type_id, ['name' => "Test entity {$i}"]);
     }
 
-    /** @var \Drupal\workspaces\WorkspaceTrackerInterface $workspace_association */
+    /** @var \Drupal\workspaces\WorkspaceTrackerInterface $workspace_tracker */
     $workspace_tracker = \Drupal::service('workspaces.tracker');
 
     // The default behavior uses a pager with 50 items per page.
@@ -344,7 +346,7 @@ class WorkspaceTrackerTest extends KernelTestBase {
   /**
    * Tests moving all tracked entities of all types between workspaces.
    *
-   * @legacy-covers ::moveTrackedEntities
+   * @see ::moveTrackedEntities
    */
   public function testMoveAllTrackedEntities(): void {
     $entity_type_id = 'entity_test_mulrevpub';

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\migrate\Kernel\Plugin\source;
 
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -18,6 +19,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('migrate')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class MigrateSourceDiscoveryTest extends KernelTestBase {
 
   /**
@@ -28,7 +30,7 @@ class MigrateSourceDiscoveryTest extends KernelTestBase {
   /**
    * Tests get definitions.
    *
-   * @legacy-covers \Drupal\migrate\Plugin\MigrateSourcePluginManager::getDefinitions
+   * @see \Drupal\migrate\Plugin\MigrateSourcePluginManager::getDefinitions
    */
   public function testGetDefinitions(): void {
     // First, check the expected plugins are provided by migrate only.
@@ -65,7 +67,7 @@ class MigrateSourceDiscoveryTest extends KernelTestBase {
   /**
    * Tests annotation get definitions backwards compatibility.
    *
-   * @legacy-covers \Drupal\migrate\Plugin\MigrateSourcePluginManager::getDefinitions
+   * @see \Drupal\migrate\Plugin\MigrateSourcePluginManager::getDefinitions
    */
   public function testAnnotationGetDefinitionsBackwardsCompatibility(): void {
     // First, test attribute-only discovery.

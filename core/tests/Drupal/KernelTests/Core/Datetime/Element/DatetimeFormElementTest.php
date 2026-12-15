@@ -11,6 +11,7 @@ use Drupal\Core\Form\FormState;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\KernelTests\Core\Entity\EntityKernelTestBase;
 use Drupal\Tests\EntityViewTrait;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -21,6 +22,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversClass(Datetime::class)]
 #[Group('Datetime')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class DatetimeFormElementTest extends EntityKernelTestBase implements FormInterface {
 
   use EntityViewTrait;
@@ -92,7 +94,7 @@ class DatetimeFormElementTest extends EntityKernelTestBase implements FormInterf
   /**
    * Checks we have no errors on form submit.
    *
-   * @legacy-covers ::validateDatetime
+   * @see ::validateDatetime
    */
   public function testNoErrorMetOnFormSubmit(): void {
     // No error expected when form elements have no value.
@@ -113,7 +115,7 @@ class DatetimeFormElementTest extends EntityKernelTestBase implements FormInterf
    *
    * Test only applied to 'datetime-local' date element.
    *
-   * @legacy-covers ::valueCallback
+   * @see ::valueCallback
    */
   public function testDatetimeLocalValueCallback(): void {
     $element = [
@@ -143,7 +145,7 @@ class DatetimeFormElementTest extends EntityKernelTestBase implements FormInterf
    *
    * Test only applied to 'datetime-local' date element.
    *
-   * @legacy-covers ::processDatetime
+   * @see ::processDatetime
    */
   public function testDatetimeLocalProcessDatetime(): void {
     $form = [
@@ -189,7 +191,7 @@ class DatetimeFormElementTest extends EntityKernelTestBase implements FormInterf
    *
    * Test only applied to time-only datetime element.
    *
-   * @legacy-covers ::valueCallback
+   * @see ::valueCallback
    */
   public function testDatetimeTimeOnlyValueCallback(): void {
     $element = [

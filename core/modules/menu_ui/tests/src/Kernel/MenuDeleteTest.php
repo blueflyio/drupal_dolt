@@ -8,6 +8,7 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\menu_ui\Hook\MenuUiHooks;
 use Drupal\node\Entity\NodeType;
 use Drupal\system\Entity\Menu;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -17,6 +18,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('menu_ui')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class MenuDeleteTest extends KernelTestBase {
 
   /**
@@ -27,7 +29,7 @@ class MenuDeleteTest extends KernelTestBase {
   /**
    * Tests menu delete.
    *
-   * @legacy-covers \Drupal\menu_ui\Hook\MenuUiHooks::menuDelete
+   * @see \Drupal\menu_ui\Hook\MenuUiHooks::menuDelete
    */
   #[DataProvider('providerMenuDelete')]
   public function testMenuDelete(array $settings, array $expected): void {

@@ -6,13 +6,13 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\ConfirmFormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Messenger\MessengerInterface;
+use Drupal\Core\Routing\Attribute\Route;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\Url;
 use Drupal\Core\TempStore\PrivateTempStoreFactory;
 use Drupal\user\AccountCancellation;
 use Drupal\user\UserStorageInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
-use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * Provides a confirmation form for cancelling multiple user accounts.
@@ -22,21 +22,12 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route(
   path: '/admin/people/cancel',
   name: 'user.multiple_cancel_confirm',
+  title: new TranslatableMarkup('Cancel user'),
   requirements: [
     '_permission' => 'administer users',
   ],
-  defaults: [
-    '_title' => new TranslatableMarkup('Cancel user'),
-  ],
 )]
 class UserMultipleCancelConfirm extends ConfirmFormBase {
-
-  /**
-   * The temp store factory.
-   *
-   * @var \Drupal\Core\TempStore\PrivateTempStoreFactory
-   */
-  protected $tempStoreFactory;
 
   /**
    * The user storage.
@@ -45,22 +36,13 @@ class UserMultipleCancelConfirm extends ConfirmFormBase {
    */
   protected $userStorage;
 
-  /**
-   * The entity type manager.
-   *
-   * @var \Drupal\Core\Entity\EntityTypeManagerInterface
-   */
-  protected $entityTypeManager;
-
   public function __construct(
-    PrivateTempStoreFactory $temp_store_factory,
+    protected PrivateTempStoreFactory $tempStoreFactory,
     UserStorageInterface $user_storage,
-    EntityTypeManagerInterface $entity_type_manager,
+    protected EntityTypeManagerInterface $entityTypeManager,
     protected AccountCancellation $accountCancellation,
   ) {
-    $this->tempStoreFactory = $temp_store_factory;
     $this->userStorage = $user_storage;
-    $this->entityTypeManager = $entity_type_manager;
   }
 
   /**

@@ -3,6 +3,7 @@
 namespace Drupal\views\Form;
 
 use Drupal\Component\Utility\Html;
+use Drupal\Component\Utility\UrlHelper;
 use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Form\WorkspaceSafeFormInterface;
@@ -20,31 +21,17 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 class ViewsExposedForm extends FormBase implements WorkspaceSafeFormInterface {
 
   /**
-   * The exposed form cache.
-   *
-   * @var \Drupal\views\ExposedFormCache
-   */
-  protected $exposedFormCache;
-
-
-  /**
-   * The current path stack.
-   *
-   * @var \Drupal\Core\Path\CurrentPathStack
-   */
-  protected $currentPathStack;
-
-  /**
    * Constructs a new ViewsExposedForm.
    *
-   * @param \Drupal\views\ExposedFormCache $exposed_form_cache
+   * @param \Drupal\views\ExposedFormCache $exposedFormCache
    *   The exposed form cache.
-   * @param \Drupal\Core\Path\CurrentPathStack $current_path_stack
+   * @param \Drupal\Core\Path\CurrentPathStack $currentPathStack
    *   The current path stack.
    */
-  public function __construct(ExposedFormCache $exposed_form_cache, CurrentPathStack $current_path_stack) {
-    $this->exposedFormCache = $exposed_form_cache;
-    $this->currentPathStack = $current_path_stack;
+  public function __construct(
+    protected ExposedFormCache $exposedFormCache,
+    protected CurrentPathStack $currentPathStack,
+  ) {
   }
 
   /**
@@ -124,7 +111,21 @@ class ViewsExposedForm extends FormBase implements WorkspaceSafeFormInterface {
     if (!$view->hasUrl()) {
       // On any non views.ajax route, use the current route for the form action.
       if ($this->getRouteMatch()->getRouteName() !== 'views.ajax') {
-        $form_action = $view->display_handler->getPath() ?: Url::fromRoute('<current>')->toString();
+        $path = $view->display_handler->getPath();
+
+        if (empty($path)) {
+          $form_action = Url::fromRoute('<current>')->toString();
+        }
+        elseif (UrlHelper::isExternal($path)) {
+          $form_action = $path;
+        }
+        else {
+          // Run the path through URL processing, so the base path is added
+          // when Drupal is installed in a subdirectory.
+          // @todo Views should expect and store a leading /. See:
+          //   https://www.drupal.org/node/2423913
+          $form_action = Url::fromUserInput('/' . ltrim($path, '/'))->toString();
+        }
       }
       else {
         // On the views.ajax route, set the action to the page we were on.

@@ -17,31 +17,10 @@ use Drupal\Core\State\StateInterface;
  *   internal implementations including constructor signature and protected
  *   properties / methods will not change over time. This will be reviewed after
  *   https://www.drupal.org/project/drupal/issues/2940481
+ *
+ * @template TExtension of \Drupal\Core\Extension\Extension
  */
 abstract class ExtensionList {
-
-  /**
-   * The type of the extension.
-   *
-   * Possible values: "module", "theme", "profile" or "database_driver".
-   *
-   * @var string
-   */
-  protected $type;
-
-  /**
-   * The app root.
-   *
-   * @var string
-   */
-  protected $root;
-
-  /**
-   * The cache.
-   *
-   * @var \Drupal\Core\Cache\CacheBackendInterface
-   */
-  protected $cache;
 
   /**
    * Default values to be merged into *.info.yml file arrays.
@@ -51,23 +30,9 @@ abstract class ExtensionList {
   protected $defaults = [];
 
   /**
-   * The info parser.
-   *
-   * @var \Drupal\Core\Extension\InfoParserInterface
-   */
-  protected $infoParser;
-
-  /**
-   * The module handler.
-   *
-   * @var \Drupal\Core\Extension\ModuleHandlerInterface
-   */
-  protected $moduleHandler;
-
-  /**
    * The cached extensions.
    *
-   * @var \Drupal\Core\Extension\Extension[]|null
+   * @var TExtension[]|null
    */
   protected $extensions;
 
@@ -103,20 +68,6 @@ abstract class ExtensionList {
   protected $addedPathNames = [];
 
   /**
-   * The state store.
-   *
-   * @var \Drupal\Core\State\StateInterface
-   */
-  protected $state;
-
-  /**
-   * The install profile used by the site.
-   *
-   * @var string|false|null
-   */
-  protected $installProfile;
-
-  /**
    * Constructs a new instance.
    *
    * @param string $root
@@ -125,23 +76,24 @@ abstract class ExtensionList {
    *   The extension type.
    * @param \Drupal\Core\Cache\CacheBackendInterface $cache
    *   The cache.
-   * @param \Drupal\Core\Extension\InfoParserInterface $info_parser
+   * @param \Drupal\Core\Extension\InfoParserInterface $infoParser
    *   The info parser.
-   * @param \Drupal\Core\Extension\ModuleHandlerInterface $module_handler
+   * @param \Drupal\Core\Extension\ModuleHandlerInterface $moduleHandler
    *   The module handler.
    * @param \Drupal\Core\State\StateInterface $state
    *   The state.
-   * @param string $install_profile
+   * @param string $installProfile
    *   The install profile used by the site.
    */
-  public function __construct($root, $type, CacheBackendInterface $cache, InfoParserInterface $info_parser, ModuleHandlerInterface $module_handler, StateInterface $state, $install_profile) {
-    $this->root = $root;
-    $this->type = $type;
-    $this->cache = $cache;
-    $this->infoParser = $info_parser;
-    $this->moduleHandler = $module_handler;
-    $this->state = $state;
-    $this->installProfile = $install_profile;
+  public function __construct(
+    protected $root,
+    protected $type,
+    protected CacheBackendInterface $cache,
+    protected InfoParserInterface $infoParser,
+    protected ModuleHandlerInterface $moduleHandler,
+    protected StateInterface $state,
+    protected $installProfile,
+  ) {
   }
 
   /**
@@ -248,7 +200,7 @@ abstract class ExtensionList {
    * @param string $extension_name
    *   The machine name of the extension.
    *
-   * @return \Drupal\Core\Extension\Extension
+   * @return TExtension
    *   A processed extension object for the extension with the specified machine
    *   name.
    *
@@ -270,7 +222,7 @@ abstract class ExtensionList {
    * @param bool $skip_cache
    *   Whether to skip the extension list cache.
    *
-   * @return \Drupal\Core\Extension\Extension[]
+   * @return TExtension[]
    *   Processed extension objects, keyed by machine name.
    */
   public function getList(bool $skip_cache = FALSE) {
@@ -309,7 +261,7 @@ abstract class ExtensionList {
   /**
    * Builds the list of extensions.
    *
-   * @return \Drupal\Core\Extension\Extension[]
+   * @return TExtension[]
    *   Processed extension objects, keyed by machine name.
    *
    * @throws \Drupal\Core\Extension\InfoParserException
@@ -324,9 +276,10 @@ abstract class ExtensionList {
       $extension->info = $this->createExtensionInfo($extension);
       $extension = $this->subClassExtension($extension);
       $extensions[$name] = $extension;
-      // Invoke hook_system_info_alter() to give installed modules a chance to
-      // modify the data in the .info.yml files if necessary.
-      $this->moduleHandler->alter('system_info', $extension->info, $extension, $this->type);
+      // Invoke hook_extension_info_alter() to give installed modules a chance
+      // to modify the data in the .info.yml files if necessary.
+      $this->moduleHandler->alter('extension_info', $extension->info, $extension, $this->type);
+      $this->moduleHandler->alterDeprecated('Deprecated in drupal:12.1.0 and is removed from drupal:13.0.0. Use hook_extension_info_alter() instead. See https://www.drupal.org/node/3624723.', 'system_info', $extension->info, $extension, $this->type);
     }
 
     return $extensions;
@@ -338,10 +291,11 @@ abstract class ExtensionList {
    * @param \Drupal\Core\Extension\Extension $extension
    *   The extension.
    *
-   * @return \Drupal\Core\Extension\Extension
+   * @return TExtension
    *   Either the unchanged Extension object or a subclass of Extension.
    */
   protected function subClassExtension(Extension $extension): Extension {
+    /** @var TExtension $extension */
     return $extension;
   }
 

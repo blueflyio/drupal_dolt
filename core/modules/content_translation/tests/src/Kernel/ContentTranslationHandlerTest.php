@@ -8,6 +8,7 @@ use Drupal\content_translation\ContentTranslationHandler;
 use Drupal\Core\Form\FormState;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\language\Entity\ConfigurableLanguage;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -19,6 +20,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversClass(ContentTranslationHandler::class)]
 #[Group('content_translation')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class ContentTranslationHandlerTest extends KernelTestBase {
 
   /**
@@ -94,8 +96,8 @@ class ContentTranslationHandlerTest extends KernelTestBase {
    * @param array $expected
    *   The expected altered element.
    *
-   * @legacy-covers ::entityFormSharedElements
-   * @legacy-covers ::addTranslatabilityClue
+   * @see ::entityFormSharedElements
+   * @see ::addTranslatabilityClue
    */
   #[DataProvider('providerTestEntityFormSharedElements')]
   public function testEntityFormSharedElements(array $element, $default_translation_affected, $default_translation, $translation_form, array $expected): void {

@@ -7,6 +7,7 @@ namespace Drupal\KernelTests\Core\File;
 use Drupal\Core\File\HtaccessWriter;
 use Drupal\Core\Site\Settings;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -17,6 +18,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversClass(HtaccessWriter::class)]
 #[Group('File')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment]
 class HtaccessTest extends KernelTestBase {
 
   /**
@@ -45,7 +47,7 @@ class HtaccessTest extends KernelTestBase {
   /**
    * Tests htaccess save.
    *
-   * @legacy-covers ::write
+   * @see ::write
    */
   public function testHtaccessSave(): void {
     // Prepare test directories.
@@ -95,7 +97,7 @@ class HtaccessTest extends KernelTestBase {
   /**
    * Tests htaccess save disabled.
    *
-   * @legacy-covers ::write
+   * @see ::write
    */
   public function testHtaccessSaveDisabled(): void {
     $this->setSetting('auto_create_htaccess', FALSE);

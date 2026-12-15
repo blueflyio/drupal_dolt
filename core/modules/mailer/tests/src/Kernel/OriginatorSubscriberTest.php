@@ -10,6 +10,7 @@ use Drupal\Core\State\StateInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\language\ConfigurableLanguageManagerInterface;
 use Drupal\language\Entity\ConfigurableLanguage;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -26,6 +27,7 @@ use Symfony\Component\Mime\Header\UnstructuredHeader;
 #[CoversClass(OriginatorSubscriber::class)]
 #[Group('mailer')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class OriginatorSubscriberTest extends KernelTestBase {
 
   /**
@@ -83,7 +85,7 @@ class OriginatorSubscriberTest extends KernelTestBase {
     $languageManager = $this->container->get(LanguageManagerInterface::class);
     assert($languageManager instanceof ConfigurableLanguageManagerInterface);
     // Use a name that could trigger HTML entity replacements.
-    // cspell:ignore L'Equipe de l'Agriculture
+    // cspell:ignore L'Equipe
     $languageManager->getLanguageConfigOverride('fr', 'system.site')
       ->set('mail', 'site-mail-fr@example.com')
       ->set('name', "L'Equipe de l'Agriculture")

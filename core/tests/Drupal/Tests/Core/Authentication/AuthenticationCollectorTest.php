@@ -21,10 +21,10 @@ class AuthenticationCollectorTest extends UnitTestCase {
   /**
    * Tests adding, getting, and order of priorities.
    *
-   * @legacy-covers ::addProvider
-   * @legacy-covers ::getSortedProviders
-   * @legacy-covers ::getProvider
-   * @legacy-covers ::isGlobal
+   * @see ::addProvider
+   * @see ::getSortedProviders
+   * @see ::getProvider
+   * @see ::isGlobal
    */
   public function testAuthenticationCollector(): void {
     $providers = [];
@@ -62,17 +62,14 @@ class AuthenticationCollectorTest extends UnitTestCase {
 class TestAuthenticationProvider implements AuthenticationProviderInterface {
 
   /**
-   * The provider id.
-   *
-   * @var string
-   */
-  public $providerId;
-
-  /**
    * Constructor.
+   *
+   * @param string $providerId
+   *   The provider id.
    */
-  public function __construct($provider_id) {
-    $this->providerId = $provider_id;
+  public function __construct(
+    public $providerId,
+  ) {
   }
 
   /**

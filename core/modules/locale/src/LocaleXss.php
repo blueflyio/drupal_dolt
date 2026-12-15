@@ -56,8 +56,15 @@ class LocaleXss {
     //   \Drupal\Component\Utility\Xss::filter() to not incorrectly alter the
     //   string. https://www.drupal.org/node/2372127
     $string = preg_replace('/\[[a-z0-9_-]+(:[a-z0-9_-]+)+\]/i', '', $string);
+    // Remove the "<front>" placeholder if it exists, before testing with the
+    // XSS filter, as it looks like an invalid HTML tag while it's a Drupalism.
+    $string = str_replace('<front>', '', $string);
 
-    return Html::decodeEntities($string) == Html::decodeEntities(Xss::filter($string, [
+    // \Drupal\Component\Utility\Xss::filter() normalizes the HTML. That can
+    // change the number of spaces, causing false negative string comparisons.
+    // Normalize the strings by removing all spaces.
+    $normalize = fn(string $string): string => str_replace(' ', '', Html::decodeEntities($string));
+    return $normalize($string) === $normalize(Xss::filter($string, [
       'a',
       'abbr',
       'acronym',

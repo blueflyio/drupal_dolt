@@ -6,6 +6,7 @@ namespace Drupal\Tests\views\Kernel\Plugin;
 
 use Drupal\Core\Database\Database;
 use Drupal\Tests\views\Kernel\ViewsKernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\views\Views;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -17,6 +18,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('views')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class SqlQueryTest extends ViewsKernelTestBase {
 
   /**
@@ -95,7 +97,7 @@ class SqlQueryTest extends ViewsKernelTestBase {
    * \Drupal\Core\Database\Database::getConnection() which is a 'final' method
    * and therefore cannot be mocked.
    *
-   * @legacy-covers \Drupal\views\Plugin\views\query\Sql::getConnection
+   * @see \Drupal\views\Plugin\views\query\Sql::getConnection
    */
   public function testGetConnection(): void {
     $view = Views::getView('test_view');

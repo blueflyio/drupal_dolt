@@ -9,6 +9,7 @@ use Drupal\entity_test\Entity\EntityTest;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\language\Entity\ConfigurableLanguage;
 use Drupal\Tests\user\Traits\UserCreationTrait;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -19,6 +20,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversClass(EntityRepository::class)]
 #[Group('Entity')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class EntityRepositoryTest extends KernelTestBase {
 
   use UserCreationTrait;
@@ -78,8 +80,8 @@ class EntityRepositoryTest extends KernelTestBase {
   /**
    * Tests retrieving active variants.
    *
-   * @legacy-covers ::getActive
-   * @legacy-covers ::getActiveMultiple
+   * @see ::getActive
+   * @see ::getActiveMultiple
    */
   public function testGetActive(): void {
     $en_contexts = $this->getLanguageContexts('en');
@@ -211,8 +213,8 @@ class EntityRepositoryTest extends KernelTestBase {
   /**
    * Tests retrieving canonical variants.
    *
-   * @legacy-covers ::getCanonical
-   * @legacy-covers ::getCanonicalMultiple
+   * @see ::getCanonical
+   * @see ::getCanonicalMultiple
    */
   public function testGetCanonical(): void {
     // Check that when the entity does not exist NULL is returned.

@@ -13,10 +13,10 @@ use Drupal\KernelTests\KernelTestBase;
 use Drupal\migrate\Event\MigrateEvents;
 use Drupal\migrate\Event\MigrateIdMapMessageEvent;
 use Drupal\migrate\MigrateExecutable;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\user\Entity\Role;
 use Drupal\user\Entity\User;
 use Drupal\user\Plugin\Validation\Constraint\UserNameConstraint;
-use Drupal\user\RoleInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -25,6 +25,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('migrate')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class MigrateEntityContentValidationTest extends KernelTestBase {
 
   /**
@@ -181,7 +182,6 @@ class MigrateEntityContentValidationTest extends KernelTestBase {
       'label' => 'admin',
       'is_admin' => TRUE,
     ]);
-    assert($role instanceof RoleInterface);
     $role->grantPermission($filter_test_format->getPermissionName());
     $role->save();
     $admin_user = User::create([

@@ -7,6 +7,7 @@ use Drupal\Component\Utility\Tags;
 use Drupal\Core\Controller\ControllerBase;
 use Drupal\Core\Entity\EntityAutocompleteMatcherInterface;
 use Drupal\Core\KeyValueStore\KeyValueStoreInterface;
+use Drupal\Core\Routing\Attribute\Route;
 use Drupal\Core\Site\Settings;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -17,13 +18,6 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
  * Defines a route controller for entity autocomplete form elements.
  */
 class EntityAutocompleteController extends ControllerBase {
-
-  /**
-   * The autocomplete matcher for entity references.
-   *
-   * @var \Drupal\Core\Entity\EntityAutocompleteMatcherInterface
-   */
-  protected $matcher;
 
   /**
    * The key value store.
@@ -40,8 +34,10 @@ class EntityAutocompleteController extends ControllerBase {
    * @param \Drupal\Core\KeyValueStore\KeyValueStoreInterface $key_value
    *   The key value factory.
    */
-  public function __construct(EntityAutocompleteMatcherInterface $matcher, KeyValueStoreInterface $key_value) {
-    $this->matcher = $matcher;
+  public function __construct(
+    protected EntityAutocompleteMatcherInterface $matcher,
+    KeyValueStoreInterface $key_value,
+  ) {
     $this->keyValue = $key_value;
   }
 
@@ -75,6 +71,13 @@ class EntityAutocompleteController extends ControllerBase {
    *   Thrown if the selection settings key is not found in the key/value store
    *   or if it does not match the stored data.
    */
+  #[Route(
+    path: '/entity_reference_autocomplete/{target_type}/{selection_handler}/{selection_settings_key}',
+    name: 'system.entity_autocomplete',
+    requirements: [
+      '_access' => 'TRUE',
+    ],
+  )]
   public function handleAutocomplete(Request $request, $target_type, $selection_handler, $selection_settings_key) {
     $matches = [];
 

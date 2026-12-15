@@ -9,6 +9,7 @@ use Drupal\Core\Entity\ContentEntityStorageBase;
 use Drupal\Core\Language\LanguageInterface;
 use Drupal\entity_test\Entity\EntityTestMulRev;
 use Drupal\language\Entity\ConfigurableLanguage;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\user\Entity\User;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -21,6 +22,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversClass(ContentEntityStorageBase::class)]
 #[Group('entity')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class EntityDecoupledTranslationRevisionsTest extends EntityKernelTestBase {
 
   /**
@@ -202,7 +204,7 @@ class EntityDecoupledTranslationRevisionsTest extends EntityKernelTestBase {
    *   An array with arrays of arguments for the ::doSaveNewRevision() method as
    *   values. Every child array corresponds to a method invocation.
    *
-   * @legacy-covers ::createRevision
+   * @see ::createRevision
    */
   #[DataProvider('dataTestDecoupledPendingRevisions')]
   public function testDecoupledPendingRevisions($sequence): void {
@@ -261,8 +263,8 @@ class EntityDecoupledTranslationRevisionsTest extends EntityKernelTestBase {
    *   Whether untranslatable field changes affect all revisions or only the
    *   default revision.
    *
-   * @legacy-covers ::createRevision
-   * @legacy-covers \Drupal\Core\Entity\Plugin\Validation\Constraint\EntityUntranslatableFieldsConstraintValidator::validate
+   * @see ::createRevision
+   * @see \Drupal\Core\Entity\Plugin\Validation\Constraint\EntityUntranslatableFieldsConstraintValidator::validate
    */
   #[DataProvider('dataTestUntranslatableFields')]
   public function testUntranslatableFields($sequence, $default_translation_affected): void {
@@ -418,7 +420,6 @@ class EntityDecoupledTranslationRevisionsTest extends EntityKernelTestBase {
     $violations = $entity->validate();
     $messages = [];
     foreach ($violations as $violation) {
-      /** @var \Symfony\Component\Validator\ConstraintViolationInterface */
       $messages[] = $violation->getMessage();
     }
     $this->assertEquals($valid, !$violations->count(), $this->formatMessage('Validation does not match the expected result: %s', implode(', ', $messages)));
@@ -496,8 +497,8 @@ class EntityDecoupledTranslationRevisionsTest extends EntityKernelTestBase {
   /**
    * Checks that changes to multiple translations are handled correctly.
    *
-   * @legacy-covers ::createRevision
-   * @legacy-covers \Drupal\Core\Entity\Plugin\Validation\Constraint\EntityUntranslatableFieldsConstraintValidator::validate
+   * @see ::createRevision
+   * @see \Drupal\Core\Entity\Plugin\Validation\Constraint\EntityUntranslatableFieldsConstraintValidator::validate
    */
   public function testMultipleTranslationChanges(): void {
     // Configure the untranslatable fields edit mode.
@@ -556,7 +557,7 @@ class EntityDecoupledTranslationRevisionsTest extends EntityKernelTestBase {
   /**
    * Tests that deleted translations are not accidentally restored.
    *
-   * @legacy-covers ::createRevision
+   * @see ::createRevision
    */
   public function testRemovedTranslations(): void {
     /** @var \Drupal\Core\Entity\ContentEntityInterface $entity */

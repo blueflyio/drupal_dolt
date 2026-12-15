@@ -9,6 +9,7 @@ use Drupal\entity_test\Entity\EntityTestMulRev;
 use Drupal\entity_test\EntityTestHelper;
 use Drupal\entity_test\EntityTestTypesFilter;
 use Drupal\language\Entity\ConfigurableLanguage;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
@@ -17,6 +18,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  */
 #[Group('Entity')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class EntityRevisionTranslationTest extends EntityKernelTestBase {
 
   /**
@@ -174,7 +176,7 @@ class EntityRevisionTranslationTest extends EntityKernelTestBase {
   /**
    * Tests set new revision.
    *
-   * @legacy-covers \Drupal\Core\Entity\ContentEntityBase::setNewRevision
+   * @see \Drupal\Core\Entity\ContentEntityBase::setNewRevision
    */
   public function testSetNewRevision(): void {
     $user = $this->createUser();
@@ -206,7 +208,7 @@ class EntityRevisionTranslationTest extends EntityKernelTestBase {
   /**
    * Tests that revision translations are correctly detected.
    *
-   * @legacy-covers \Drupal\Core\Entity\ContentEntityStorageBase::isAnyStoredRevisionTranslated
+   * @see \Drupal\Core\Entity\ContentEntityStorageBase::isAnyStoredRevisionTranslated
    */
   public function testIsAnyStoredRevisionTranslated(): void {
     /** @var \Drupal\Core\Entity\ContentEntityStorageInterface $storage */

@@ -11,6 +11,7 @@ use Drupal\entity_test\Entity\EntityTestRev;
 use Drupal\entity_test_revlog\Entity\EntityTestWithRevisionLog;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\user\Traits\UserCreationTrait;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -21,6 +22,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversClass(VersionHistoryController::class)]
 #[Group('Entity')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment]
 class RevisionVersionHistoryTest extends KernelTestBase {
 
   use UserCreationTrait {
@@ -40,12 +42,13 @@ class RevisionVersionHistoryTest extends KernelTestBase {
   /**
    * {@inheritdoc}
    */
-  protected function setUp(): void {
-    parent::setUp();
+  protected function setUpEnvironment(): void {
+    parent::setUpEnvironment();
     $this->installEntitySchema('entity_test_rev');
     $this->installEntitySchema('entity_test_revlog');
+    $this->installEntitySchema('entity_test_mulrev');
     $this->installEntitySchema('user');
-    $this->installConfig(['system']);
+    $this->installConfig(['system', 'user']);
   }
 
   /**
@@ -82,7 +85,7 @@ class RevisionVersionHistoryTest extends KernelTestBase {
   /**
    * Test current revision is indicated.
    *
-   * @legacy-covers \Drupal\Core\Entity\Controller\VersionHistoryController::revisionOverview
+   * @see \Drupal\Core\Entity\Controller\VersionHistoryController::revisionOverview
    */
   public function testCurrentRevision(): void {
     /** @var \Drupal\entity_test\Entity\EntityTestRev $entity */
@@ -111,7 +114,7 @@ class RevisionVersionHistoryTest extends KernelTestBase {
   /**
    * Test description with entity implementing revision log.
    *
-   * @legacy-covers ::getRevisionDescription
+   * @see ::getRevisionDescription
    */
   public function testDescriptionRevLog(): void {
     /** @var \Drupal\entity_test_revlog\Entity\EntityTestWithRevisionLog $entity */
@@ -130,10 +133,9 @@ class RevisionVersionHistoryTest extends KernelTestBase {
   /**
    * Test description with entity implementing revision log, with empty values.
    *
-   * @legacy-covers ::getRevisionDescription
+   * @see ::getRevisionDescription
    */
   public function testDescriptionRevLogNullValues(): void {
-    $this->installConfig(['user']);
     $entity = EntityTestWithRevisionLog::create(['type' => 'entity_test_revlog']);
     $entity->setName('view all revisions')->save();
 
@@ -150,7 +152,7 @@ class RevisionVersionHistoryTest extends KernelTestBase {
   /**
    * Test description with entity, without revision log, no label access.
    *
-   * @legacy-covers ::getRevisionDescription
+   * @see ::getRevisionDescription
    */
   public function testDescriptionNoRevLogNoLabelAccess(): void {
     /** @var \Drupal\entity_test\Entity\EntityTestRev $entity */
@@ -166,7 +168,7 @@ class RevisionVersionHistoryTest extends KernelTestBase {
   /**
    * Test description with entity, without revision log, with label access.
    *
-   * @legacy-covers ::getRevisionDescription
+   * @see ::getRevisionDescription
    */
   public function testDescriptionNoRevLogWithLabelAccess(): void {
     // Permission grants 'view label' access.
@@ -185,7 +187,7 @@ class RevisionVersionHistoryTest extends KernelTestBase {
   /**
    * Test revision link, without access to revision page.
    *
-   * @legacy-covers ::getRevisionDescription
+   * @see ::getRevisionDescription
    */
   public function testDescriptionLinkNoAccess(): void {
     /** @var \Drupal\entity_test_revlog\Entity\EntityTestWithRevisionLog $entity */
@@ -204,7 +206,7 @@ class RevisionVersionHistoryTest extends KernelTestBase {
    * Test two revisions. Usually the latest revision only checks canonical
    * route access, whereas all others will check individual revision access.
    *
-   * @legacy-covers ::getRevisionDescription
+   * @see ::getRevisionDescription
    */
   public function testDescriptionLinkWithAccess(): void {
     /** @var \Drupal\entity_test_revlog\Entity\EntityTestWithRevisionLog $entity */
@@ -233,7 +235,7 @@ class RevisionVersionHistoryTest extends KernelTestBase {
   /**
    * Test revision log message if supported, and HTML tags are stripped.
    *
-   * @legacy-covers ::getRevisionDescription
+   * @see ::getRevisionDescription
    */
   public function testDescriptionRevisionLogMessage(): void {
     /** @var \Drupal\entity_test_revlog\Entity\EntityTestWithRevisionLog $entity */
@@ -250,7 +252,7 @@ class RevisionVersionHistoryTest extends KernelTestBase {
   /**
    * Test revert operation.
    *
-   * @legacy-covers ::buildRevertRevisionLink
+   * @see ::buildRevertRevisionLink
    */
   public function testOperationRevertRevision(): void {
     /** @var \Drupal\entity_test_revlog\Entity\EntityTestWithRevisionLog $entity */
@@ -290,7 +292,7 @@ class RevisionVersionHistoryTest extends KernelTestBase {
   /**
    * Test delete operation.
    *
-   * @legacy-covers ::buildDeleteRevisionLink
+   * @see ::buildDeleteRevisionLink
    */
   public function testOperationDeleteRevision(): void {
     /** @var \Drupal\entity_test_revlog\Entity\EntityTestWithRevisionLog $entity */
@@ -330,7 +332,6 @@ class RevisionVersionHistoryTest extends KernelTestBase {
    * Test revisions are paginated.
    */
   public function testRevisionsPagination(): void {
-    $this->installEntitySchema('entity_test_mulrev');
     /** @var \Drupal\entity_test\Entity\EntityTestMulRev $entity */
     $entity = EntityTestMulRev::create([
       'type' => 'entity_test_mulrev',

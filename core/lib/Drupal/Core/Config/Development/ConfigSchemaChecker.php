@@ -3,7 +3,6 @@
 namespace Drupal\Core\Config\Development;
 
 use Drupal\Component\Utility\Crypt;
-use Drupal\Component\Render\FormattableMarkup;
 use Drupal\Core\Config\ConfigCrudEvent;
 use Drupal\Core\Config\ConfigEvents;
 use Drupal\Core\Config\Schema\SchemaCheckTrait;
@@ -26,13 +25,6 @@ class ConfigSchemaChecker implements EventSubscriberInterface {
   use SchemaCheckTrait;
 
   /**
-   * The typed config manger.
-   *
-   * @var \Drupal\Core\Config\TypedConfigManagerInterface
-   */
-  protected $typedManager;
-
-  /**
    * An array of config checked already. Keyed by config name and a checksum.
    *
    * @var array
@@ -40,16 +32,9 @@ class ConfigSchemaChecker implements EventSubscriberInterface {
   protected $checked = [];
 
   /**
-   * An array of config object names that are excluded from schema checking.
-   *
-   * @var string[]
-   */
-  protected $exclude = [];
-
-  /**
    * Constructs the ConfigSchemaChecker object.
    *
-   * @param \Drupal\Core\Config\TypedConfigManagerInterface $typed_manager
+   * @param \Drupal\Core\Config\TypedConfigManagerInterface $typedManager
    *   The typed config manager.
    * @param string[] $exclude
    *   An array of config object names that are excluded from schema checking.
@@ -58,9 +43,11 @@ class ConfigSchemaChecker implements EventSubscriberInterface {
    *   validation errors will be added to the errors found by
    *   SchemaCheckTrait::checkConfigSchema().
    */
-  public function __construct(TypedConfigManagerInterface $typed_manager, array $exclude = [], private readonly bool $validateConstraints = FALSE) {
-    $this->typedManager = $typed_manager;
-    $this->exclude = $exclude;
+  public function __construct(
+    protected TypedConfigManagerInterface $typedManager,
+    protected array $exclude = [],
+    private readonly bool $validateConstraints = FALSE,
+  ) {
   }
 
   /**
@@ -93,7 +80,7 @@ class ConfigSchemaChecker implements EventSubscriberInterface {
       elseif (is_array($errors)) {
         $text_errors = [];
         foreach ($errors as $key => $error) {
-          $text_errors[] = new FormattableMarkup('@key @error', ['@key' => $key, '@error' => $error]);
+          $text_errors[] = "$key $error";
         }
         throw new SchemaIncompleteException("Schema errors for $name with the following errors: " . implode(', ', $text_errors));
       }

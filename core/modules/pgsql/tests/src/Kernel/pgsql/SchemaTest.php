@@ -7,6 +7,7 @@ namespace Drupal\Tests\pgsql\Kernel\pgsql;
 use Drupal\Core\Database\SchemaDefinition\GeneratedColumnStorage;
 use Drupal\KernelTests\Core\Database\DriverSpecificSchemaTestBase;
 use Drupal\pgsql\Driver\Database\pgsql\Schema;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -21,6 +22,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[Group('Database')]
 #[RunTestsInSeparateProcesses]
 #[CoversClass(Schema::class)]
+#[ShareEnvironment(FALSE)]
 class SchemaTest extends DriverSpecificSchemaTestBase {
 
   /**
@@ -86,7 +88,7 @@ class SchemaTest extends DriverSpecificSchemaTestBase {
   /**
    * Tests introspect index schema.
    *
-   * @legacy-covers \Drupal\pgsql\Driver\Database\pgsql\Schema::introspectIndexSchema
+   * @see \Drupal\pgsql\Driver\Database\pgsql\Schema::introspectIndexSchema
    */
   public function testIntrospectIndexSchema(): void {
     $table_specification = [
@@ -261,7 +263,7 @@ class SchemaTest extends DriverSpecificSchemaTestBase {
   /**
    * Tests pgsql extension exists.
    *
-   * @legacy-covers \Drupal\pgsql\Driver\Database\pgsql\Schema::extensionExists
+   * @see \Drupal\pgsql\Driver\Database\pgsql\Schema::extensionExists
    */
   public function testPgsqlExtensionExists(): void {
     // Test the method for a non existing extension.

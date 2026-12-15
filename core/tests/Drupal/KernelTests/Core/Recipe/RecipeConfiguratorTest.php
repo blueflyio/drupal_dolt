@@ -8,6 +8,7 @@ use Drupal\Core\Recipe\Recipe;
 use Drupal\Core\Recipe\RecipeConfigurator;
 use Drupal\Core\Recipe\UnknownRecipeException;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -19,16 +20,22 @@ use PHPUnit\Framework\Attributes\TestWith;
 #[CoversClass(RecipeConfigurator::class)]
 #[Group('Recipe')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment]
 class RecipeConfiguratorTest extends KernelTestBase {
 
   /**
    * Tests the listing all the extensions installed by a recipe.
    *
-   * @legacy-covers ::listAllExtensions
+   * @see ::listAllExtensions
    */
   public function testRecipeConfigurator(): void {
     $recipe_configurator = new RecipeConfigurator(
-      ['install_two_modules', 'install_node_with_config', 'recipe_include'],
+      [
+        'install_two_modules',
+        'install_node_with_config',
+        'recipe_include',
+        '@recipe_is_applying_test:module_shipped_recipe',
+      ],
       'core/tests/fixtures/recipes'
     );
     // Private method "listAllRecipes".
@@ -43,6 +50,7 @@ class RecipeConfiguratorTest extends KernelTestBase {
       'Install two modules',
       'Install node with config',
       'Recipe include',
+      'Module-shipped',
     ];
     $expected_recipe_extensions = [
       'system',
@@ -63,7 +71,7 @@ class RecipeConfiguratorTest extends KernelTestBase {
   /**
    * Tests that RecipeConfigurator can load recipes.
    *
-   * @legacy-covers ::getIncludedRecipe
+   * @see ::getIncludedRecipe
    */
   #[TestWith(["install_two_modules", "Install two modules"])]
   #[TestWith(["recipe_include", "Recipe include"])]
@@ -75,7 +83,7 @@ class RecipeConfiguratorTest extends KernelTestBase {
   /**
    * Tests exception thrown when RecipeConfigurator cannot find a recipe.
    *
-   * @legacy-covers ::getIncludedRecipe
+   * @see ::getIncludedRecipe
    */
   #[TestWith(["no_recipe"])]
   #[TestWith(["does_not_exist"])]

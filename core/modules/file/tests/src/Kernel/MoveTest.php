@@ -11,6 +11,7 @@ use Drupal\Core\File\Exception\InvalidStreamWrapperException;
 use Drupal\Core\File\FileExists;
 use Drupal\file\Entity\File;
 use Drupal\file\FileRepository;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -21,6 +22,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversClass(FileRepository::class)]
 #[Group('file')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class MoveTest extends FileManagedUnitTestBase {
 
   /**
@@ -41,7 +43,7 @@ class MoveTest extends FileManagedUnitTestBase {
   /**
    * Move a normal file.
    *
-   * @legacy-covers ::move
+   * @see ::move
    */
   public function testNormal(): void {
     $contents = $this->randomMachineName(10);
@@ -73,7 +75,7 @@ class MoveTest extends FileManagedUnitTestBase {
   /**
    * Tests renaming when moving onto a file that already exists.
    *
-   * @legacy-covers ::move
+   * @see ::move
    */
   public function testExistingRename(): void {
     // Setup a file to overwrite.
@@ -110,7 +112,7 @@ class MoveTest extends FileManagedUnitTestBase {
   /**
    * Tests replacement when moving onto a file that already exists.
    *
-   * @legacy-covers ::move
+   * @see ::move
    */
   public function testExistingReplace(): void {
     // Setup a file to overwrite.
@@ -144,7 +146,7 @@ class MoveTest extends FileManagedUnitTestBase {
   /**
    * Tests replacement when moving onto itself.
    *
-   * @legacy-covers ::move
+   * @see ::move
    */
   public function testExistingReplaceSelf(): void {
     // Setup a file to overwrite.
@@ -173,7 +175,7 @@ class MoveTest extends FileManagedUnitTestBase {
   /**
    * Tests that moving onto an existing file fails when instructed to do so.
    *
-   * @legacy-covers ::move
+   * @see ::move
    */
   public function testExistingError(): void {
     $contents = $this->randomMachineName(10);
@@ -207,7 +209,7 @@ class MoveTest extends FileManagedUnitTestBase {
   /**
    * Tests for an invalid stream wrapper.
    *
-   * @legacy-covers ::move
+   * @see ::move
    */
   public function testInvalidStreamWrapper(): void {
     $this->expectException(InvalidStreamWrapperException::class);
@@ -219,7 +221,7 @@ class MoveTest extends FileManagedUnitTestBase {
   /**
    * Tests for entity storage exception.
    *
-   * @legacy-covers ::move
+   * @see ::move
    */
   public function testEntityStorageException(): void {
     /** @var \Drupal\Core\Entity\EntityTypeManager $entityTypeManager */

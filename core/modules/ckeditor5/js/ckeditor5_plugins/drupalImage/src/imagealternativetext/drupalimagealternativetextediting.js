@@ -1,7 +1,6 @@
-/* eslint-disable import/no-extraneous-dependencies */
 /* cspell:ignore imagealternativetext imagetextalternative */
 /* cspell:ignore imagetextalternativecommand drupalimagealternativetextediting */
-/* cspell:ignore drupalimagetextalternativecommand textalternativemissingview */
+/* cspell:ignore textalternativemissingview */
 
 /**
  * @module drupalImage/imagealternativetext/drupalimagealternativetextediting

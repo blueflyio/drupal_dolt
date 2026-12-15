@@ -8,6 +8,7 @@ use Drupal\Core\Link;
 use Drupal\Core\Url;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\Tests\user\Traits\UserCreationTrait;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\update\Hook\UpdateThemeHooks;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -20,6 +21,7 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 #[CoversClass(UpdateThemeHooks::class)]
 #[Group('update')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment(FALSE)]
 class UpdateReportTest extends KernelTestBase {
 
   use UserCreationTrait;
@@ -35,7 +37,7 @@ class UpdateReportTest extends KernelTestBase {
   /**
    * Tests template preprocess update report.
    *
-   * @legacy-covers ::preprocessUpdateReport
+   * @see ::preprocessUpdateReport
    */
   #[DataProvider('providerTemplatePreprocessUpdateReport')]
   public function testTemplatePreprocessUpdateReport(array $variables): void {
@@ -71,7 +73,7 @@ class UpdateReportTest extends KernelTestBase {
   /**
    * Tests the error message when failing to fetch data without dblog installed.
    *
-   * @legacy-covers ::preprocessUpdateFetchErrorMessage
+   * @see ::preprocessUpdateFetchErrorMessage
    */
   public function testTemplatePreprocessUpdateFetchErrorMessageNoDblog(): void {
     $build = [
@@ -92,7 +94,7 @@ class UpdateReportTest extends KernelTestBase {
   /**
    * Tests the error message when failing to fetch data with dblog installed.
    *
-   * @legacy-covers ::preprocessUpdateFetchErrorMessage
+   * @see ::preprocessUpdateFetchErrorMessage
    */
   public function testTemplatePreprocessUpdateFetchErrorMessageWithDblog(): void {
 

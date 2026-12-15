@@ -27,18 +27,14 @@ class CsrfAccessCheck implements RoutingAccessInterface {
   use RoutePathGenerationTrait;
 
   /**
-   * The CSRF token generator.
-   */
-  protected CsrfTokenGenerator $csrfToken;
-
-  /**
    * Constructs a CsrfAccessCheck object.
    *
-   * @param \Drupal\Core\Access\CsrfTokenGenerator $csrf_token
+   * @param \Drupal\Core\Access\CsrfTokenGenerator $csrfToken
    *   The CSRF token generator.
    */
-  public function __construct(CsrfTokenGenerator $csrf_token) {
-    $this->csrfToken = $csrf_token;
+  public function __construct(
+    protected CsrfTokenGenerator $csrfToken,
+  ) {
   }
 
   /**
@@ -60,7 +56,7 @@ class CsrfAccessCheck implements RoutingAccessInterface {
       $result = AccessResult::allowed();
     }
     else {
-      $result = AccessResult::forbidden($request->query->has('token') ? "'csrf_token' URL query argument is invalid." : "'csrf_token' URL query argument is missing.");
+      $result = AccessResult::forbidden($request->query->has('token') ? "'token' URL query argument is invalid." : "'token' URL query argument is missing.");
     }
     // Not cacheable because the CSRF token is highly dynamic.
     return $result->setCacheMaxAge(0);
