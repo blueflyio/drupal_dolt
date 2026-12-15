@@ -367,4 +367,26 @@ class SchemaTest extends DriverSpecificSchemaTestBase {
     $this->assertTrue($this->schema->fieldExists('test_primary_key', 'id'));
   }
 
+  /**
+   * Tests a nullable field whose schema default is explicitly NULL.
+   *
+   * Field definitions such as ['not null' => FALSE, 'default' => NULL] are
+   * common in core and contrib. The generated column definition must be
+   * accepted by every MySQL-compatible engine, including ones that reject a
+   * repeated DEFAULT clause.
+   */
+  public function testNullableFieldWithNullDefault(): void {
+    $this->schema->createTable('test_null_default', [
+      'fields' => [
+        'id' => ['type' => 'int', 'not null' => TRUE],
+        'note' => ['type' => 'varchar', 'length' => 32, 'not null' => FALSE, 'default' => NULL],
+      ],
+      'primary key' => ['id'],
+    ]);
+    $this->schema->addField('test_null_default', 'extra', ['type' => 'int', 'not null' => FALSE, 'default' => NULL]);
+    $this->connection->insert('test_null_default')->fields(['id' => 1])->execute();
+    $row = $this->connection->select('test_null_default', 't')->fields('t', ['note', 'extra'])->condition('id', 1)->execute()->fetchAssoc();
+    $this->assertSame(['note' => NULL, 'extra' => NULL], $row);
+  }
+
 }

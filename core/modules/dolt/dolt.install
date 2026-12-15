@@ -1,0 +1,35 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for the dolt module.
+ */
+
+declare(strict_types=1);
+
+/**
+ * Implements hook_schema().
+ */
+function dolt_schema(): array {
+  return [
+    'branch_ledger' => [
+      'description' => 'Dolt branches that were merged or rejected.',
+      'fields' => [
+        'id' => ['type' => 'serial', 'unsigned' => TRUE, 'not null' => TRUE],
+        'branch' => ['type' => 'varchar_ascii', 'length' => 128, 'not null' => TRUE, 'default' => ''],
+        'status' => ['type' => 'varchar_ascii', 'length' => 16, 'not null' => TRUE, 'default' => ''],
+        'trace_id' => ['type' => 'varchar_ascii', 'length' => 32, 'not null' => TRUE, 'default' => ''],
+        'base_commit' => ['type' => 'varchar_ascii', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+        'head_commit' => ['type' => 'varchar_ascii', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+        'merge_commit' => ['type' => 'varchar_ascii', 'length' => 64, 'not null' => TRUE, 'default' => ''],
+        'label' => ['type' => 'varchar', 'length' => 255, 'not null' => TRUE, 'default' => ''],
+        'note' => ['type' => 'text', 'size' => 'normal'],
+        'summary' => ['type' => 'text', 'size' => 'normal'],
+        'created' => ['type' => 'int', 'unsigned' => TRUE, 'not null' => TRUE, 'default' => 0],
+      ],
+      'primary key' => ['id'],
+      'unique keys' => ['branch_head' => ['branch', 'head_commit']],
+      'indexes' => ['trace_id' => ['trace_id']],
+    ],
+  ];
+}

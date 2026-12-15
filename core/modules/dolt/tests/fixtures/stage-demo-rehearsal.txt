@@ -1,0 +1,122 @@
+# Fallback recording for the README "Stage demo" section. Plain dolt CLI on a
+# throwaway database created for the run and deleted afterwards; no site data.
+# Fork You stage demo rehearsal: dolt 2.8.0, disposable scratch database, 2026-12-09T04:54:09Z
+$ dolt init
+Successfully initialized dolt data repository.
+$ dolt sql -q "CREATE TABLE fork_you_page (id INT NOT NULL PRIMARY KEY, title VARCHAR(64) NOT NULL); INSERT INTO fork_you_page VALUES (1, 'Hello DrupalCon');"
+$ dolt sql -q "CALL DOLT_ADD('-A'); CALL DOLT_COMMIT('-m', 'Demo baseline');"
++--------+
+| status |
++--------+
+| 0      |
++--------+
+
++----------------------------------+
+| hash                             |
++----------------------------------+
+| oj2hrddepco20odao31ggja2bgf077au |
++----------------------------------+
+
+$ dolt sql -q "CALL DOLT_BRANCH('agent');"
++--------+
+| status |
++--------+
+| 0      |
++--------+
+
+$ dolt sql -q "CALL DOLT_CHECKOUT('agent'); UPDATE fork_you_page SET title = 'Fork You' WHERE id = 1; CALL DOLT_ADD('-A'); CALL DOLT_COMMIT('-m', 'Agent edits the page');"
++--------+----------------------------+
+| status | message                    |
++--------+----------------------------+
+| 0      | Switched to branch 'agent' |
++--------+----------------------------+
+
++--------+
+| status |
++--------+
+| 0      |
++--------+
+
++----------------------------------+
+| hash                             |
++----------------------------------+
+| po9dmhnfm68t5ktt94dteogqokuu7heb |
++----------------------------------+
+
+$ dolt sql -q "SELECT title FROM fork_you_page WHERE id = 1;"
++-----------------+
+| title           |
++-----------------+
+| Hello DrupalCon |
++-----------------+
+
+$ dolt sql -q "SELECT diff_type, from_title, to_title FROM DOLT_DIFF('main', 'agent', 'fork_you_page');"
++-----------+-----------------+----------+
+| diff_type | from_title      | to_title |
++-----------+-----------------+----------+
+| modified  | Hello DrupalCon | Fork You |
++-----------+-----------------+----------+
+
+$ dolt sql -q "CALL DOLT_MERGE('agent', '--no-ff', '-m', 'Merge the agent edit'); SELECT title FROM fork_you_page WHERE id = 1;"
++----------------------------------+--------------+-----------+------------------+
+| hash                             | fast_forward | conflicts | message          |
++----------------------------------+--------------+-----------+------------------+
+| 7072oke1gh44a7u29rl0rr4lda86f4sh | 0            | 0         | merge successful |
++----------------------------------+--------------+-----------+------------------+
+
++----------+
+| title    |
++----------+
+| Fork You |
++----------+
+
+$ dolt sql -q "CALL DOLT_BRANCH('discard'); CALL DOLT_CHECKOUT('discard'); UPDATE fork_you_page SET title = 'Thrown away' WHERE id = 1; CALL DOLT_ADD('-A'); CALL DOLT_COMMIT('-m', 'Edit that will be discarded');"
++--------+
+| status |
++--------+
+| 0      |
++--------+
+
++--------+------------------------------+
+| status | message                      |
++--------+------------------------------+
+| 0      | Switched to branch 'discard' |
++--------+------------------------------+
+
++--------+
+| status |
++--------+
+| 0      |
++--------+
+
++----------------------------------+
+| hash                             |
++----------------------------------+
+| j1jpk30j8dnqq43qplb4o6224ugui23n |
++----------------------------------+
+
+$ dolt sql -q "CALL DOLT_BRANCH('-D', 'discard'); SELECT title FROM fork_you_page WHERE id = 1;"
++--------+
+| status |
++--------+
+| 0      |
++--------+
+
++----------+
+| title    |
++----------+
+| Fork You |
++----------+
+
+$ dolt sql -q "SELECT title FROM fork_you_page AS OF 'HEAD~1' WHERE id = 1;"
++-----------------+
+| title           |
++-----------------+
+| Hello DrupalCon |
++-----------------+
+
+$ dolt log --oneline -n 5
+7072oke1gh44a7u29rl0rr4lda86f4sh Merge the agent edit
+po9dmhnfm68t5ktt94dteogqokuu7heb Agent edits the page
+oj2hrddepco20odao31ggja2bgf077au Demo baseline
+59656l698q7qnvve86du7ult9r0ovjhj Initialize data repository

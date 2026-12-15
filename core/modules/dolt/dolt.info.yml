@@ -1,0 +1,9 @@
+name: Dolt
+type: module
+description: 'Database driver for Dolt, the version-controlled MySQL-compatible database.'
+version: VERSION
+package: Core (Experimental)
+lifecycle: experimental
+hidden: true
+dependencies:
+  - drupal:mysql
